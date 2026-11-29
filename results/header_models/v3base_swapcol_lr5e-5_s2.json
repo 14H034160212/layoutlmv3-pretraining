@@ -1,0 +1,48 @@
+{
+ "args": {
+  "mode": "none",
+  "data": "/data/qbao775/datasets/realkie/charities_swapcol_hdr_hf",
+  "model": "microsoft/layoutlmv3-base",
+  "family": "layoutlmv3",
+  "seeds": [
+   2
+  ],
+  "steps": 4000,
+  "lr": 5e-05,
+  "batch_size": 2,
+  "out": "results/header_models/v3base_swapcol_lr5e-5_s2.json",
+  "cuts": null,
+  "train_cuts": null,
+  "value_substr": "YEAR_END",
+  "eval_train": true
+ },
+ "runs": [
+  {
+   "seed": 2,
+   "train_windows": 533,
+   "none": {
+    "f1": 0.4441988950276243,
+    "li_f1": 0.4441988950276243,
+    "year_swap": 0.32264957264957267,
+    "li_f1_headerless_pages": 0.6753246753246753,
+    "headerless_pages": 17,
+    "header_p": 0.0,
+    "header_r": 0.0,
+    "year_swap_swapped": 0.5978260869565217,
+    "year_swap_unswapped": 0.1443661971830986
+   },
+   "none_train": {
+    "f1": 0.7044117647058823,
+    "li_f1": 0.7044117647058823,
+    "year_swap": 0.286770140428677,
+    "li_f1_headerless_pages": 0.9003436426116839,
+    "headerless_pages": 64,
+    "header_p": 0.0,
+    "header_r": 0.0,
+    "year_swap_swapped": 0.5871743486973948,
+    "year_swap_unswapped": 0.11124121779859485
+   }
+  }
+ ],
+ "minutes": 6.2
+}

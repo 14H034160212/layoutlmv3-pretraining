@@ -41,6 +41,24 @@ def year_rows(words, boxes):
     return out
 
 
+def add_column_hints(w, b, rows, max_dx=120):
+    """Each number token below a year-header row (and above the next one) gets '@' + the header word nearest in x."""
+    heads = sorted(((min(b[i][1] for i in ys), [(i, (b[i][0] + b[i][2]) / 2) for i in ys]) for _, ys in rows))
+    in_hdr = {i for _, hs in heads for i, _ in hs}
+    out = list(w)
+    for j, x in enumerate(w):
+        if j in in_hdr or not NUM.search(x):
+            continue
+        above = [hs for y, hs in heads if y < b[j][1]]
+        if not above:
+            continue
+        xc = (b[j][0] + b[j][2]) / 2
+        i, xh = min(above[-1], key=lambda t: abs(t[1] - xc))
+        if abs(xh - xc) <= max_dx:
+            out[j] = x + "@" + w[i]
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True)
@@ -52,6 +70,9 @@ def main():
     ap.add_argument("--local_cue", action="store_true",
                     help="positive control: on swapped pages append '*' to every number token, so the swap is visible "
                          "in each value's own text and no header reading is needed")
+    ap.add_argument("--column_hint", action="store_true",
+                    help="append '@' + the (edited) text of the nearest year-header word in x to every number token below "
+                         "that header row, e.g. '9,757@Prior': the column header becomes a local feature of each value")
     a = ap.parse_args()
     d = load_from_disk(a.src)
     names = d["train"].features["ner_tags"].feature.names
@@ -90,6 +111,8 @@ def main():
                         draw.rectangle([x0 - 1, t0 - 1, x1 + 1, t1 + 1], fill="white")
                         font = ImageFont.truetype(FONT, max(8, int((t1 - t0) * 1.15)))
                         draw.text((x0, t0 - 1), w[i], fill="black", font=font)
+            if a.column_hint:
+                w = add_column_hints(w, b, rows)
             if swap:
                 g = [flip.get(t, t) for t in g]
                 if a.local_cue:
