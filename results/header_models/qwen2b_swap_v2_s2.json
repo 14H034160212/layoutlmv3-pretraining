@@ -1,0 +1,29 @@
+{
+ "args": {
+  "model": "Qwen/Qwen3.5-2B",
+  "steps": 2000,
+  "lr": 0.0001,
+  "head_lr": 0.001,
+  "accum": 2,
+  "lora_r": 16,
+  "max_text_tokens": 3072,
+  "max_pixels": null,
+  "echo": false,
+  "seed": 2,
+  "eval_n": null,
+  "save": null,
+  "data": "/data/qbao775/datasets/realkie/charities_swap_hdr_hf",
+  "value_substr": "YEAR_END",
+  "out": "/data/qbao775/layoutlmv3-pretraining/results/header_models/qwen2b_swap_v2_s2.json"
+ },
+ "trainable_m": 15.7,
+ "train_minutes": 40.5,
+ "f1": 0.8441558441558442,
+ "eval_pages": 165,
+ "ms_per_page_hf_bs1": 154.4,
+ "peak_gb": 5.1,
+ "year_swap_swapped": 0.0489,
+ "year_swap_unswapped": 0.0176,
+ "year_swap": 0.0299,
+ "li_f1": 0.7720504009163803
+}
