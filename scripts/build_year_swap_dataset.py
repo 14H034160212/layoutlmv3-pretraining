@@ -27,6 +27,7 @@ sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from header_needed_probe import rows_idx  # noqa: E402
 
 YEAR = re.compile(r"^\(?((?:19|20)\d{2})\)?$")
+NUM = re.compile(r"\d")
 FONT = "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf"
 
 
@@ -45,6 +46,12 @@ def main():
     ap.add_argument("--src", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--lexical", action="store_true",
+                    help="write the header as words instead of years: the later year becomes 'Current', the earlier 'Prior' "
+                         "(after the swap), on every page with a year header, so reading it needs no number comparison")
+    ap.add_argument("--local_cue", action="store_true",
+                    help="positive control: on swapped pages append '*' to every number token, so the swap is visible "
+                         "in each value's own text and no header reading is needed")
     a = ap.parse_args()
     d = load_from_disk(a.src)
     names = d["train"].features["ner_tags"].feature.names
@@ -69,22 +76,24 @@ def main():
                 return {"tokens": w, "ner_tags": g, "image": ex["image"], "swapped": 0, "has_header": 0}
             img = ex["image"].convert("RGB")
             swap = ex["doc"] in swapped_docs
-            if swap:
+            if swap or a.lexical:
                 W, H = img.size
                 draw = ImageDraw.Draw(img)
             for r, ys in rows:
                 y1, y2 = sorted(set(ys.values()))
                 for i, y in ys.items():
                     g[i] = hdr
-                    if swap:
-                        new = y2 if y == y1 else y1
-                        w[i] = w[i].replace(y, new)
+                    if swap or a.lexical:
+                        new = (y2 if y == y1 else y1) if swap else y
+                        w[i] = ("Current" if new == y2 else "Prior") if a.lexical else w[i].replace(y, new)
                         x0, t0, x1, t1 = (b[i][0] * W // 1000, b[i][1] * H // 1000, b[i][2] * W // 1000 + 1, b[i][3] * H // 1000 + 1)
                         draw.rectangle([x0 - 1, t0 - 1, x1 + 1, t1 + 1], fill="white")
                         font = ImageFont.truetype(FONT, max(8, int((t1 - t0) * 1.15)))
                         draw.text((x0, t0 - 1), w[i], fill="black", font=font)
             if swap:
                 g = [flip.get(t, t) for t in g]
+                if a.local_cue:
+                    w = [x + "*" if NUM.search(x) and g[i] != hdr else x for i, x in enumerate(w)]
             return {"tokens": w, "ner_tags": g, "image": img, "swapped": int(swap), "has_header": 1}
 
         feats = ds.features.copy()

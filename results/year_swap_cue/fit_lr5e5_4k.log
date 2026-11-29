@@ -1,0 +1,49 @@
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from /home/qbao775/.netrc.
+wandb: Currently logged in as: qbao775 to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: setting up run ht24lhzt
+wandb: Tracking run with wandb version 0.31.0
+wandb: Run data is saved locally in /data/qbao775/layoutlmv3-pretraining/wandb/run-20261128_114157-ht24lhzt
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run 20261128T114155Z-table_header_prefix-a42287
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining/runs/ht24lhzt
+Some weights of LayoutLMv3ForTokenClassification were not initialized from the model checkpoint at microsoft/layoutlmv3-base and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Token indices sequence length is longer than the specified maximum sequence length for this model (684 > 512). Running this sequence through the model will result in indexing errors
+/data/qbao775/layoutlmv3-pretraining/.venv/lib64/python3.11/site-packages/transformers/modeling_utils.py:1621: FutureWarning: The `device` argument is deprecated and will be removed in v5 of Transformers.
+  warnings.warn(
+{"seed": 1, "train_windows": 516, "none": {"f1": 0.7326732673267328, "li_f1": 0.7326732673267328, "year_swap": 0.029914529914529916, "li_f1_headerless_pages": 0.7317073170731706, "headerless_pages": 17, "header_p": 0.0, "header_r": 0.0, "year_swap_swapped": 0.04891304347826087, "year_swap_unswapped": 0.017605633802816902}, "none_train": {"f1": 0.9775652813534388, "li_f1": 0.9775652813534388, "year_swap": 0.008869179600886918, "li_f1_headerless_pages": 0.9690721649484535, "headerless_pages": 64, "header_p": 0.0, "header_r": 0.0, "year_swap_swapped": 0.006012024048096192, "year_swap_unswapped": 0.01053864168618267}}
+wandb: updating run metadata
+wandb: uploading output.log; uploading wandb-summary.json; uploading config.yaml
+wandb: uploading history steps 0-0, summary, console lines 5-5
+wandb: 
+wandb: Run history:
+wandb:                     none/f1 ▁
+wandb:               none/header_p ▁
+wandb:               none/header_r ▁
+wandb:       none/headerless_pages ▁
+wandb:                  none/li_f1 ▁
+wandb: none/li_f1_headerless_pages ▁
+wandb:              none/year_swap ▁
+wandb:      none/year_swap_swapped ▁
+wandb:    none/year_swap_unswapped ▁
+wandb:               none_train/f1 ▁
+wandb:                          +9 ...
+wandb: 
+wandb: Run summary:
+wandb:                     minutes 8.9
+wandb:                     none/f1 0.73267
+wandb:               none/header_p 0
+wandb:               none/header_r 0
+wandb:       none/headerless_pages 17
+wandb:                  none/li_f1 0.73267
+wandb: none/li_f1_headerless_pages 0.73171
+wandb:              none/year_swap 0.02991
+wandb:      none/year_swap_swapped 0.04891
+wandb:    none/year_swap_unswapped 0.01761
+wandb:                         +11 ...
+wandb: 
+wandb: 🚀 View run 20261128T114155Z-table_header_prefix-a42287 at: https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining/runs/ht24lhzt
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: ./wandb/run-20261128_114157-ht24lhzt/logs

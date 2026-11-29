@@ -1,0 +1,66 @@
+{
+ "args": {
+  "mode": "none",
+  "data": "/data/qbao775/datasets/realkie/charities_swaplex_hdr_hf",
+  "model": "microsoft/layoutlmv3-base",
+  "family": "layoutlmv3",
+  "seeds": [
+   1,
+   2
+  ],
+  "steps": 8000,
+  "lr": 3e-05,
+  "batch_size": 2,
+  "out": "results/year_swap_lexical_long/v3_none_8000.json",
+  "cuts": "/data/qbao775/datasets/realkie/charities_swaplex_cuts_hf",
+  "train_cuts": "/data/qbao775/datasets/realkie/charities_swaplex_train_cuts_hf",
+  "value_substr": "YEAR_END"
+ },
+ "runs": [
+  {
+   "seed": 1,
+   "train_windows": 1226,
+   "none": {
+    "f1": 0.43412526997840173,
+    "li_f1": 0.43412526997840173,
+    "year_swap": 0.3418803418803419,
+    "li_f1_headerless_pages": 0.6744186046511628,
+    "headerless_pages": 17,
+    "header_p": 0.0,
+    "header_r": 0.0,
+    "cut_li_f1_all": 0.41643835616438357,
+    "cut_li_f1_k0": 0.41643835616438357,
+    "cut_li_f1_swapped": 0.3025210084033613,
+    "cut_li_f1_unswapped": 0.5254691689008043,
+    "cut_pages": 123,
+    "cut_year_swap_all": 0.3923705722070845,
+    "cut_year_swap_k0": 0.3923705722070845,
+    "cut_year_swap_swapped": 0.5139664804469274,
+    "cut_year_swap_unswapped": 0.2765957446808511
+   }
+  },
+  {
+   "seed": 2,
+   "train_windows": 1226,
+   "none": {
+    "f1": 0.4039735099337748,
+    "li_f1": 0.4039735099337748,
+    "year_swap": 0.3611111111111111,
+    "li_f1_headerless_pages": 0.5476190476190477,
+    "headerless_pages": 17,
+    "header_p": 0.0,
+    "header_r": 0.0,
+    "cut_li_f1_all": 0.358041958041958,
+    "cut_li_f1_k0": 0.358041958041958,
+    "cut_li_f1_swapped": 0.2662889518413598,
+    "cut_li_f1_unswapped": 0.4475138121546961,
+    "cut_pages": 123,
+    "cut_year_swap_all": 0.444141689373297,
+    "cut_year_swap_k0": 0.444141689373297,
+    "cut_year_swap_swapped": 0.5195530726256983,
+    "cut_year_swap_unswapped": 0.3723404255319149
+   }
+  }
+ ],
+ "minutes": 19.9
+}

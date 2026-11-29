@@ -1,0 +1,68 @@
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from /home/qbao775/.netrc.
+wandb: Currently logged in as: qbao775 to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: setting up run y7uxe6ub
+wandb: Tracking run with wandb version 0.31.0
+wandb: Run data is saved locally in /data/qbao775/layoutlmv3-pretraining/wandb/run-20261119_051103-y7uxe6ub
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run 20261119T051102Z-table_header_prefix-5a43ae
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining/runs/y7uxe6ub
+Some weights of LayoutLMv3ForTokenClassification were not initialized from the model checkpoint at microsoft/layoutlmv3-base and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Token indices sequence length is longer than the specified maximum sequence length for this model (684 > 512). Running this sequence through the model will result in indexing errors
+/data/qbao775/layoutlmv3-pretraining/.venv/lib64/python3.11/site-packages/transformers/modeling_utils.py:1621: FutureWarning: The `device` argument is deprecated and will be removed in v5 of Transformers.
+  warnings.warn(
+{"seed": 1, "train_windows": 1312, "prefix": {"f1": 0.41379310344827586, "li_f1": 0.41379310344827586, "year_swap": 0.3504273504273504, "li_f1_headerless_pages": 0.4675324675324675, "headerless_pages": 17, "header_p": 0.9970674486803519, "header_r": 0.9941520467836257, "cut_li_f1_all": 0.43063583815028905, "cut_li_f1_k0": 0.43063583815028905, "cut_li_f1_swapped": 0.24773413897280966, "cut_li_f1_unswapped": 0.5983379501385041, "cut_pages": 123, "cut_year_swap_all": 0.37057220708446864, "cut_year_swap_k0": 0.37057220708446864, "cut_year_swap_swapped": 0.5307262569832403, "cut_year_swap_unswapped": 0.21808510638297873}, "oracle": {"f1": 0.41379310344827586, "li_f1": 0.41379310344827586, "year_swap": 0.3504273504273504, "li_f1_headerless_pages": 0.4675324675324675, "headerless_pages": 17, "header_p": 0.9970674486803519, "header_r": 0.9941520467836257, "cut_li_f1_all": 0.43063583815028905, "cut_li_f1_k0": 0.43063583815028905, "cut_li_f1_swapped": 0.24773413897280966, "cut_li_f1_unswapped": 0.5983379501385041, "cut_pages": 123, "cut_year_swap_all": 0.37057220708446864, "cut_year_swap_k0": 0.37057220708446864, "cut_year_swap_swapped": 0.5307262569832403, "cut_year_swap_unswapped": 0.21808510638297873}}
+Some weights of LayoutLMv3ForTokenClassification were not initialized from the model checkpoint at microsoft/layoutlmv3-base and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Token indices sequence length is longer than the specified maximum sequence length for this model (684 > 512). Running this sequence through the model will result in indexing errors
+/data/qbao775/layoutlmv3-pretraining/.venv/lib64/python3.11/site-packages/transformers/modeling_utils.py:1621: FutureWarning: The `device` argument is deprecated and will be removed in v5 of Transformers.
+  warnings.warn(
+{"seed": 2, "train_windows": 1312, "prefix": {"f1": 0.38795180722891565, "li_f1": 0.38795180722891565, "year_swap": 0.31837606837606836, "li_f1_headerless_pages": 0.56, "headerless_pages": 17, "header_p": 0.9884057971014493, "header_r": 0.9970760233918129, "cut_li_f1_all": 0.3958333333333333, "cut_li_f1_k0": 0.3958333333333333, "cut_li_f1_swapped": 0.23197492163009403, "cut_li_f1_unswapped": 0.5439093484419263, "cut_pages": 123, "cut_year_swap_all": 0.3405994550408719, "cut_year_swap_k0": 0.3405994550408719, "cut_year_swap_swapped": 0.46368715083798884, "cut_year_swap_unswapped": 0.22340425531914893}, "oracle": {"f1": 0.38795180722891565, "li_f1": 0.38795180722891565, "year_swap": 0.31837606837606836, "li_f1_headerless_pages": 0.56, "headerless_pages": 17, "header_p": 0.9884057971014493, "header_r": 0.9970760233918129, "cut_li_f1_all": 0.3958333333333333, "cut_li_f1_k0": 0.3958333333333333, "cut_li_f1_swapped": 0.23197492163009403, "cut_li_f1_unswapped": 0.5439093484419263, "cut_pages": 123, "cut_year_swap_all": 0.3405994550408719, "cut_year_swap_k0": 0.3405994550408719, "cut_year_swap_swapped": 0.46368715083798884, "cut_year_swap_unswapped": 0.22340425531914893}}
+Some weights of LayoutLMv3ForTokenClassification were not initialized from the model checkpoint at microsoft/layoutlmv3-base and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Token indices sequence length is longer than the specified maximum sequence length for this model (684 > 512). Running this sequence through the model will result in indexing errors
+{"seed": 3, "train_windows": 1312, "prefix": {"f1": 0.4111245465538089, "li_f1": 0.4111245465538089, "year_swap": 0.3269230769230769, "li_f1_headerless_pages": 0.5833333333333334, "headerless_pages": 17, "header_p": 0.9912790697674418, "header_r": 0.9970760233918129, "cut_li_f1_all": 0.4035608308605341, "cut_li_f1_k0": 0.4035608308605341, "cut_li_f1_swapped": 0.2222222222222222, "cut_li_f1_unswapped": 0.5806451612903226, "cut_pages": 123, "cut_year_swap_all": 0.38419618528610355, "cut_year_swap_k0": 0.38419618528610355, "cut_year_swap_swapped": 0.5586592178770949, "cut_year_swap_unswapped": 0.21808510638297873}, "oracle": {"f1": 0.4111245465538089, "li_f1": 0.4111245465538089, "year_swap": 0.3269230769230769, "li_f1_headerless_pages": 0.5833333333333334, "headerless_pages": 17, "header_p": 0.9941690962099126, "header_r": 0.9970760233918129, "cut_li_f1_all": 0.4035608308605341, "cut_li_f1_k0": 0.4035608308605341, "cut_li_f1_swapped": 0.2222222222222222, "cut_li_f1_unswapped": 0.5806451612903226, "cut_pages": 123, "cut_year_swap_all": 0.38419618528610355, "cut_year_swap_k0": 0.38419618528610355, "cut_year_swap_swapped": 0.5586592178770949, "cut_year_swap_unswapped": 0.21808510638297873}}
+Some weights of LayoutLMv3ForTokenClassification were not initialized from the model checkpoint at microsoft/layoutlmv3-base and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Token indices sequence length is longer than the specified maximum sequence length for this model (684 > 512). Running this sequence through the model will result in indexing errors
+{"seed": 4, "train_windows": 1312, "prefix": {"f1": 0.3911525029103609, "li_f1": 0.3911525029103609, "year_swap": 0.33760683760683763, "li_f1_headerless_pages": 0.4473684210526316, "headerless_pages": 17, "header_p": 0.9941860465116279, "header_r": 1.0, "cut_li_f1_all": 0.4222873900293255, "cut_li_f1_k0": 0.4222873900293255, "cut_li_f1_swapped": 0.24332344213649854, "cut_li_f1_unswapped": 0.5971014492753624, "cut_pages": 123, "cut_year_swap_all": 0.35967302452316074, "cut_year_swap_k0": 0.35967302452316074, "cut_year_swap_swapped": 0.5307262569832403, "cut_year_swap_unswapped": 0.19680851063829788}, "oracle": {"f1": 0.3911525029103609, "li_f1": 0.3911525029103609, "year_swap": 0.33760683760683763, "li_f1_headerless_pages": 0.4473684210526316, "headerless_pages": 17, "header_p": 0.9941860465116279, "header_r": 1.0, "cut_li_f1_all": 0.4222873900293255, "cut_li_f1_k0": 0.4222873900293255, "cut_li_f1_swapped": 0.24332344213649854, "cut_li_f1_unswapped": 0.5971014492753624, "cut_pages": 123, "cut_year_swap_all": 0.35967302452316074, "cut_year_swap_k0": 0.35967302452316074, "cut_year_swap_swapped": 0.5307262569832403, "cut_year_swap_unswapped": 0.19680851063829788}}
+Some weights of LayoutLMv3ForTokenClassification were not initialized from the model checkpoint at microsoft/layoutlmv3-base and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Token indices sequence length is longer than the specified maximum sequence length for this model (684 > 512). Running this sequence through the model will result in indexing errors
+{"seed": 5, "train_windows": 1312, "prefix": {"f1": 0.44724770642201833, "li_f1": 0.44724770642201833, "year_swap": 0.31837606837606836, "li_f1_headerless_pages": 0.5974025974025974, "headerless_pages": 17, "header_p": 0.9884393063583815, "header_r": 1.0, "cut_li_f1_all": 0.47262247838616717, "cut_li_f1_k0": 0.47262247838616717, "cut_li_f1_swapped": 0.25671641791044775, "cut_li_f1_unswapped": 0.6740947075208914, "cut_pages": 123, "cut_year_swap_all": 0.35149863760217986, "cut_year_swap_k0": 0.35149863760217986, "cut_year_swap_swapped": 0.553072625698324, "cut_year_swap_unswapped": 0.1595744680851064}, "oracle": {"f1": 0.44724770642201833, "li_f1": 0.44724770642201833, "year_swap": 0.31837606837606836, "li_f1_headerless_pages": 0.5974025974025974, "headerless_pages": 17, "header_p": 0.9884393063583815, "header_r": 1.0, "cut_li_f1_all": 0.47262247838616717, "cut_li_f1_k0": 0.47262247838616717, "cut_li_f1_swapped": 0.25671641791044775, "cut_li_f1_unswapped": 0.6740947075208914, "cut_pages": 123, "cut_year_swap_all": 0.35149863760217986, "cut_year_swap_k0": 0.35149863760217986, "cut_year_swap_swapped": 0.553072625698324, "cut_year_swap_unswapped": 0.1595744680851064}}
+wandb: updating run metadata
+wandb: uploading output.log; uploading wandb-summary.json; uploading config.yaml
+wandb: uploading output.log; uploading wandb-summary.json
+wandb: uploading history steps 4-4, summary, console lines 23-23
+wandb: 
+wandb: Run history:
+wandb:           oracle/cut_li_f1_all ▄▁▂▃█
+wandb:            oracle/cut_li_f1_k0 ▄▁▂▃█
+wandb:       oracle/cut_li_f1_swapped ▆▃▁▅█
+wandb:     oracle/cut_li_f1_unswapped ▄▁▃▄█
+wandb:               oracle/cut_pages ▁▁▁▁▁
+wandb:       oracle/cut_year_swap_all ▆▁█▄▃
+wandb:        oracle/cut_year_swap_k0 ▆▁█▄▃
+wandb:   oracle/cut_year_swap_swapped ▆▁█▆█
+wandb: oracle/cut_year_swap_unswapped ▇█▇▅▁
+wandb:                      oracle/f1 ▄▁▄▁█
+wandb:                            +23 ...
+wandb: 
+wandb: Run summary:
+wandb:                        minutes 24.1
+wandb:           oracle/cut_li_f1_all 0.47262
+wandb:            oracle/cut_li_f1_k0 0.47262
+wandb:       oracle/cut_li_f1_swapped 0.25672
+wandb:     oracle/cut_li_f1_unswapped 0.67409
+wandb:               oracle/cut_pages 123
+wandb:       oracle/cut_year_swap_all 0.3515
+wandb:        oracle/cut_year_swap_k0 0.3515
+wandb:   oracle/cut_year_swap_swapped 0.55307
+wandb: oracle/cut_year_swap_unswapped 0.15957
+wandb:                            +25 ...
+wandb: 
+wandb: 🚀 View run 20261119T051102Z-table_header_prefix-5a43ae at: https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining/runs/y7uxe6ub
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: ./wandb/run-20261119_051103-y7uxe6ub/logs

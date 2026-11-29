@@ -1,0 +1,36 @@
+{
+ "args": {
+  "mode": "none",
+  "data": "/data/qbao775/datasets/realkie/charities_swaplex_hdr_hf",
+  "model": "microsoft/layoutlmv3-base",
+  "family": "layoutlmv3",
+  "seeds": [
+   1
+  ],
+  "steps": 2000,
+  "lr": 3e-05,
+  "batch_size": 2,
+  "out": "results/year_swap_cue/diag_swaplex.json",
+  "cuts": null,
+  "train_cuts": null,
+  "value_substr": "YEAR_END"
+ },
+ "runs": [
+  {
+   "seed": 1,
+   "train_windows": 509,
+   "none": {
+    "f1": 0.41860465116279066,
+    "li_f1": 0.41860465116279066,
+    "year_swap": 0.33760683760683763,
+    "li_f1_headerless_pages": 0.5609756097560975,
+    "headerless_pages": 17,
+    "header_p": 0.0,
+    "header_r": 0.0,
+    "year_swap_swapped": 0.5163043478260869,
+    "year_swap_unswapped": 0.22183098591549297
+   }
+  }
+ ],
+ "minutes": 5.6
+}

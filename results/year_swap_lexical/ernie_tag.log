@@ -1,0 +1,83 @@
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from /home/qbao775/.netrc.
+wandb: Currently logged in as: qbao775 to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: setting up run svgqoo5e
+wandb: Tracking run with wandb version 0.31.0
+wandb: Run data is saved locally in /data/qbao775/layoutlmv3-pretraining/wandb/run-20261119_044929-svgqoo5e
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run 20261119T044927Z-table_header_prefix-ac64e9
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining/runs/svgqoo5e
+The tokenizer class you load from this checkpoint is not the same type as the class this function is called from. It may result in unexpected tokenization. 
+The tokenizer class you load from this checkpoint is 'XLNetTokenizer'. 
+The class this function is called from is 'CompatTokenizer'.
+You are using a model of type xlnet to instantiate a model of type ernie_layout. This is not supported for all configurations of models and can yield errors.
+Some weights of ErnieLayoutForTokenClassification were not initialized from the model checkpoint at Norm/ERNIE-Layout-Pytorch and are newly initialized: ['classifier.bias', 'classifier.weight', 'ernie_layout.visual.backbone.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm3.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.shortcut.1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm3.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm3.num_batches_tracked']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Token indices sequence length is longer than the specified maximum sequence length for this model (769 > 512). Running this sequence through the model will result in indexing errors
+{"seed": 1, "train_windows": 1231, "tag": {"f1": 0.4205714285714286, "li_f1": 0.4205714285714286, "year_swap": 0.3311965811965812, "li_f1_headerless_pages": 0.4197530864197531, "headerless_pages": 17, "header_p": 0.9970760233918129, "header_r": 0.9970760233918129, "cut_li_f1_all": 0.43593519882179677, "cut_li_f1_k0": 0.43593519882179677, "cut_li_f1_swapped": 0.2345679012345679, "cut_li_f1_unswapped": 0.619718309859155, "cut_pages": 123, "cut_year_swap_all": 0.34877384196185285, "cut_year_swap_k0": 0.34877384196185285, "cut_year_swap_swapped": 0.5139664804469274, "cut_year_swap_unswapped": 0.19148936170212766}}
+The tokenizer class you load from this checkpoint is not the same type as the class this function is called from. It may result in unexpected tokenization. 
+The tokenizer class you load from this checkpoint is 'XLNetTokenizer'. 
+The class this function is called from is 'CompatTokenizer'.
+You are using a model of type xlnet to instantiate a model of type ernie_layout. This is not supported for all configurations of models and can yield errors.
+Some weights of ErnieLayoutForTokenClassification were not initialized from the model checkpoint at Norm/ERNIE-Layout-Pytorch and are newly initialized: ['classifier.bias', 'classifier.weight', 'ernie_layout.visual.backbone.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm3.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.shortcut.1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm3.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm3.num_batches_tracked']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Token indices sequence length is longer than the specified maximum sequence length for this model (769 > 512). Running this sequence through the model will result in indexing errors
+{"seed": 2, "train_windows": 1231, "tag": {"f1": 0.3912543153049482, "li_f1": 0.3912543153049482, "year_swap": 0.3418803418803419, "li_f1_headerless_pages": 0.5176470588235295, "headerless_pages": 17, "header_p": 0.9970674486803519, "header_r": 0.9941520467836257, "cut_li_f1_all": 0.3941605839416058, "cut_li_f1_k0": 0.3941605839416058, "cut_li_f1_swapped": 0.1702127659574468, "cut_li_f1_unswapped": 0.601123595505618, "cut_pages": 123, "cut_year_swap_all": 0.3896457765667575, "cut_year_swap_k0": 0.3896457765667575, "cut_year_swap_swapped": 0.5865921787709497, "cut_year_swap_unswapped": 0.20212765957446807}}
+The tokenizer class you load from this checkpoint is not the same type as the class this function is called from. It may result in unexpected tokenization. 
+The tokenizer class you load from this checkpoint is 'XLNetTokenizer'. 
+The class this function is called from is 'CompatTokenizer'.
+You are using a model of type xlnet to instantiate a model of type ernie_layout. This is not supported for all configurations of models and can yield errors.
+Some weights of ErnieLayoutForTokenClassification were not initialized from the model checkpoint at Norm/ERNIE-Layout-Pytorch and are newly initialized: ['classifier.bias', 'classifier.weight', 'ernie_layout.visual.backbone.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm3.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.shortcut.1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm3.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm3.num_batches_tracked']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Token indices sequence length is longer than the specified maximum sequence length for this model (769 > 512). Running this sequence through the model will result in indexing errors
+{"seed": 3, "train_windows": 1231, "tag": {"f1": 0.41244239631336405, "li_f1": 0.41244239631336405, "year_swap": 0.32905982905982906, "li_f1_headerless_pages": 0.4383561643835616, "headerless_pages": 17, "header_p": 0.9970845481049563, "header_r": 1.0, "cut_li_f1_all": 0.42011834319526625, "cut_li_f1_k0": 0.42011834319526625, "cut_li_f1_swapped": 0.2153846153846154, "cut_li_f1_unswapped": 0.6096866096866096, "cut_pages": 123, "cut_year_swap_all": 0.34877384196185285, "cut_year_swap_k0": 0.34877384196185285, "cut_year_swap_swapped": 0.5251396648044693, "cut_year_swap_unswapped": 0.18085106382978725}}
+The tokenizer class you load from this checkpoint is not the same type as the class this function is called from. It may result in unexpected tokenization. 
+The tokenizer class you load from this checkpoint is 'XLNetTokenizer'. 
+The class this function is called from is 'CompatTokenizer'.
+You are using a model of type xlnet to instantiate a model of type ernie_layout. This is not supported for all configurations of models and can yield errors.
+Some weights of ErnieLayoutForTokenClassification were not initialized from the model checkpoint at Norm/ERNIE-Layout-Pytorch and are newly initialized: ['classifier.bias', 'classifier.weight', 'ernie_layout.visual.backbone.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm3.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.shortcut.1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm3.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm3.num_batches_tracked']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Token indices sequence length is longer than the specified maximum sequence length for this model (769 > 512). Running this sequence through the model will result in indexing errors
+{"seed": 4, "train_windows": 1231, "tag": {"f1": 0.4060324825986079, "li_f1": 0.4060324825986079, "year_swap": 0.3333333333333333, "li_f1_headerless_pages": 0.5128205128205129, "headerless_pages": 17, "header_p": 0.9883720930232558, "header_r": 0.9941520467836257, "cut_li_f1_all": 0.4147058823529412, "cut_li_f1_k0": 0.4147058823529412, "cut_li_f1_swapped": 0.25531914893617025, "cut_li_f1_unswapped": 0.564102564102564, "cut_pages": 123, "cut_year_swap_all": 0.3678474114441417, "cut_year_swap_k0": 0.3678474114441417, "cut_year_swap_swapped": 0.5139664804469274, "cut_year_swap_unswapped": 0.22872340425531915}}
+The tokenizer class you load from this checkpoint is not the same type as the class this function is called from. It may result in unexpected tokenization. 
+The tokenizer class you load from this checkpoint is 'XLNetTokenizer'. 
+The class this function is called from is 'CompatTokenizer'.
+You are using a model of type xlnet to instantiate a model of type ernie_layout. This is not supported for all configurations of models and can yield errors.
+Some weights of ErnieLayoutForTokenClassification were not initialized from the model checkpoint at Norm/ERNIE-Layout-Pytorch and are newly initialized: ['classifier.bias', 'classifier.weight', 'ernie_layout.visual.backbone.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.batch_norm3.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.0.shortcut.1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.1.batch_norm3.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm1.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm2.num_batches_tracked', 'ernie_layout.visual.backbone.resnet.layer0.2.batch_norm3.num_batches_tracked']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Token indices sequence length is longer than the specified maximum sequence length for this model (769 > 512). Running this sequence through the model will result in indexing errors
+{"seed": 5, "train_windows": 1231, "tag": {"f1": 0.3995433789954338, "li_f1": 0.3995433789954338, "year_swap": 0.33974358974358976, "li_f1_headerless_pages": 0.3947368421052631, "headerless_pages": 17, "header_p": 1.0, "header_r": 0.9970760233918129, "cut_li_f1_all": 0.4116788321167883, "cut_li_f1_k0": 0.4116788321167883, "cut_li_f1_swapped": 0.23283582089552238, "cut_li_f1_unswapped": 0.5828571428571429, "cut_pages": 123, "cut_year_swap_all": 0.3651226158038147, "cut_year_swap_k0": 0.3651226158038147, "cut_year_swap_swapped": 0.5307262569832403, "cut_year_swap_unswapped": 0.2074468085106383}}
+wandb: updating run metadata
+wandb: uploading wandb-summary.json; uploading config.yaml; uploading output.log
+wandb: uploading output.log
+wandb: 
+wandb: Run history:
+wandb:                        seed ▁▃▅▆█
+wandb:           tag/cut_li_f1_all █▁▅▄▄
+wandb:            tag/cut_li_f1_k0 █▁▅▄▄
+wandb:       tag/cut_li_f1_swapped ▆▁▅█▆
+wandb:     tag/cut_li_f1_unswapped █▆▇▁▃
+wandb:               tag/cut_pages ▁▁▁▁▁
+wandb:       tag/cut_year_swap_all ▁█▁▄▄
+wandb:        tag/cut_year_swap_k0 ▁█▁▄▄
+wandb:   tag/cut_year_swap_swapped ▁█▂▁▃
+wandb: tag/cut_year_swap_unswapped ▃▄▁█▅
+wandb:                          +7 ...
+wandb: 
+wandb: Run summary:
+wandb:                   minutes 24
+wandb:                      seed 5
+wandb:         tag/cut_li_f1_all 0.41168
+wandb:          tag/cut_li_f1_k0 0.41168
+wandb:     tag/cut_li_f1_swapped 0.23284
+wandb:   tag/cut_li_f1_unswapped 0.58286
+wandb:             tag/cut_pages 123
+wandb:     tag/cut_year_swap_all 0.36512
+wandb:      tag/cut_year_swap_k0 0.36512
+wandb: tag/cut_year_swap_swapped 0.53073
+wandb:                        +8 ...
+wandb: 
+wandb: 🚀 View run 20261119T044927Z-table_header_prefix-ac64e9 at: https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining/runs/svgqoo5e
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: ./wandb/run-20261119_044929-svgqoo5e/logs

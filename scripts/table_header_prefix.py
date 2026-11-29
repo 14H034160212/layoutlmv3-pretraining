@@ -231,9 +231,15 @@ def scores(ds, preds, names, hdr_id):
             nh_true.append(li_true[-1]); nh_pred.append(li_pred[-1])
     sw = [year_swaps(ds[i]["ner_tags"], p, names) for i, p in preds.items()]
     swap_rate = sum(a for a, _ in sw) / max(sum(b for _, b in sw), 1)
+    by_swap = {}
+    if "swapped" in ds.column_names:
+        for (i, _), (a, b) in zip(preds.items(), sw):
+            k = "swapped" if ds[i]["swapped"] else "unswapped"
+            x = by_swap.setdefault(k, [0, 0]); x[0] += a; x[1] += b
     return {"f1": f1_score(y_true, y_pred), "li_f1": f1_score(li_true, li_pred), "year_swap": swap_rate,
             "li_f1_headerless_pages": f1_score(nh_true, nh_pred) if nh_true else None, "headerless_pages": len(nh_true),
-            "header_p": tp / max(tp + fp, 1), "header_r": tp / max(tp + fn, 1)}
+            "header_p": tp / max(tp + fp, 1), "header_r": tp / max(tp + fn, 1),
+            **{f"year_swap_{k}": a / b for k, (a, b) in sorted(by_swap.items()) if b}}
 
 
 def cut_scores(cds, preds, names, hdr_id):
@@ -294,6 +300,8 @@ def run(args, seed, ds, names, hdr_id, device):
     out = {}
     for m in ([args.mode] if args.mode != "prefix" else ["prefix", "oracle"]):
         out[m] = scores(ds["test"], predict(model, ds["test"], enc, m, hdr_id, device), names, hdr_id)
+        if args.eval_train:
+            out[f"{m}_train"] = scores(ds["train"], predict(model, ds["train"], enc, m, hdr_id, device), names, hdr_id)
         if args.cuts:
             cds = load_from_disk(args.cuts)["test"]
             out[m] |= cut_scores(cds, predict(model, cds, enc, m, hdr_id, device), names, hdr_id)
@@ -314,6 +322,7 @@ def main():
     ap.add_argument("--cuts", default=None, help="synthetic headerless chunks from build_headerless_cuts.py")
     ap.add_argument("--train_cuts", default=None, help="build_headerless_cuts.py --split train output, added to training")
     ap.add_argument("--value_substr", default="LINE_ITEM", help="labels containing this are the table values")
+    ap.add_argument("--eval_train", action="store_true", help="also score the training pages (fit check)")
     args = ap.parse_args()
     global VALUE_SUBSTR
     VALUE_SUBSTR = args.value_substr
