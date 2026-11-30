@@ -1,0 +1,26 @@
+{
+ "args": {
+  "model": "Qwen/Qwen3.5-0.8B",
+  "data": "/data/qbao775/datasets/realkie/charities_swap_hdr_hf",
+  "mode": "alone",
+  "value_substr": "YEAR_END",
+  "steps": 2000,
+  "lr": 0.0001,
+  "head_lr": 0.001,
+  "accum": 2,
+  "lora_r": 16,
+  "max_text_tokens": 3072,
+  "seed": 1,
+  "out": "/data/qbao775/layoutlmv3-pretraining/results/qwen_cuts/q0.8B_alone_s1.json"
+ },
+ "train_minutes": 42.0,
+ "train_cuts": 176,
+ "full_value_f1": 0.6837,
+ "full_year_swap_swapped": 0.0761,
+ "full_year_swap_unswapped": 0.0845,
+ "cut_pages": 62,
+ "cut_value_f1": 0.4381,
+ "cut_year_swap_swapped": 0.2931,
+ "cut_year_swap_unswapped": 0.4242,
+ "peak_gb": 2.2
+}
