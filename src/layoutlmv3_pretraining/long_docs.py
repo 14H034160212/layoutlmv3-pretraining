@@ -95,8 +95,8 @@ def use_sdpa_attention(model: nn.Module) -> nn.Module:
 
 def checkpoint_encoder_layers(model: nn.Module) -> nn.Module:
     """Gradient checkpointing for every transformer layer in `<model>.encoder.layer` (recompute activations in the
-    backward pass instead of storing them). Used for ERNIE-Layout, whose port removed transformers' checkpointing
-    code; LayoutLMv3 can use `model.gradient_checkpointing_enable()` instead."""
+    backward pass instead of storing them). For ERNIE-Layout, whose port removed transformers' checkpointing code, and
+    for transformers' LayoutLMv3 task models, which do not support `gradient_checkpointing_enable()`."""
     import functools
     import types
 
@@ -130,7 +130,7 @@ def _relative_bias_lookup(model: nn.Module):
     from transformers.models.layoutlmv3.modeling_layoutlmv3 import LayoutLMv3Encoder
 
     encoder = next(m for m in model.modules() if isinstance(m, LayoutLMv3Encoder))
-    state: dict = {}
+    state: dict = {"pass": 0}
 
     def bucket(rel, num_buckets, max_distance):   # transformers' relative_position_bucket
         num_buckets //= 2
@@ -144,17 +144,28 @@ def _relative_bias_lookup(model: nn.Module):
 
     def record_1d(self, position_ids):
         state["pos"] = position_ids
+        state["pass"] += 1
         return position_ids.new_zeros(())      # placeholder; the attention computes the bias itself
 
     def record_2d(self, bbox):
         state["x"], state["y"] = bbox[:, :, 0], bbox[:, :, 3]
+        state["pass"] += 1
         return bbox.new_zeros(())
 
     encoder._cal_1d_pos_emb = types.MethodType(record_1d, encoder)
     encoder._cal_2d_pos_emb = types.MethodType(record_2d, encoder)
 
+    def version(weight):
+        # weights created under torch.inference_mode() have no version counter: rebuild their tables in every forward pass
+        return ("pass", state["pass"]) if weight.is_inference() else weight._version
+
     def luts(dtype, device, scale):
-        key = (dtype, device, scale, encoder.config.max_position_embeddings)
+        # load_state_dict and other in-place updates bump a tensor's version, and replacing a module changes its data
+        # pointer, so either rebuilds the tables instead of reusing ones built from the old weights
+        weights = tuple((m.weight.data_ptr(), version(m.weight)) for m in
+                        (getattr(encoder, n, None) for n in ("rel_pos_bias", "rel_pos_x_bias", "rel_pos_y_bias"))
+                        if m is not None)
+        key = (dtype, device, scale, encoder.config.max_position_embeddings, weights)
         if state.get("luts_key") != key:       # the tables are not trained in transformers (see transformers#50636)
             n_pos, n_xy = encoder.config.max_position_embeddings, 1024
             d1 = torch.arange(-n_pos, n_pos + 1, device=device)
@@ -320,10 +331,10 @@ def use_lut_sdpa_attention(model: nn.Module) -> nn.Module:
 
     def shared_bias(self, q, attention_mask, inv):
         pos = state.get("pos")
-        key = (id(pos), id(attention_mask), q.dtype)
+        l1, lx, ly, n_pos, n_xy = luts(q.dtype, q.device, inv)
+        key = (id(pos), id(attention_mask), q.dtype, state["luts_key"])
         if state.get("bias_key") == key:
             return state["bias"]
-        l1, lx, ly, n_pos, n_xy = luts(q.dtype, q.device, inv)
         if state.get("t_src") is not l1:
             state["t1"], state["tx"], state["ty"] = (None if t is None else t.t().contiguous() for t in (l1, lx, ly))
             state["t_src"] = l1

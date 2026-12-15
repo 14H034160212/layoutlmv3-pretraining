@@ -2,6 +2,7 @@
 
 import copy
 
+import pytest
 import torch
 
 from layoutlmv3_pretraining.long_docs import use_sdpa_attention
@@ -138,3 +139,32 @@ def test_lut_sdpa_attention_matches_eager_outputs_and_gradients():
         assert torch.allclose(lut(input_ids=ids, bbox=bbox2, attention_mask=mask).last_hidden_state[valid],
                               eager(input_ids=ids, bbox=bbox2, attention_mask=mask).last_hidden_state[valid],
                               atol=1e-5, rtol=1e-4)
+
+
+def _lut_patches():
+    from layoutlmv3_pretraining import long_docs
+
+    return {"lut": long_docs.use_lut_sdpa_attention,
+            "chunked": lambda m: long_docs.use_chunked_sdpa_attention(m, chunk=7),
+            "flex": lambda m: long_docs.use_flex_attention(m, compile=False)}
+
+
+@pytest.mark.parametrize("variant", ["lut", "chunked", "flex"])
+@pytest.mark.parametrize("inference_mode", [False, True])
+def test_changed_bias_weights_are_used_by_the_next_forward(variant, inference_mode):
+    """The per-distance tables are cached; load_state_dict with other relative position biases must rebuild them, also
+    for a model created under torch.inference_mode(), whose weights have no version counter."""
+    with torch.inference_mode(inference_mode), torch.no_grad():
+        eager = tiny_layoutlmv3(128).eval()   # FlexAttention needs a power-of-two head size
+        patched = _lut_patches()[variant](tiny_layoutlmv3(128).eval())
+        ids = torch.randint(5, 100, (1, 24))
+        xy = torch.randint(0, 500, (1, 24, 2))
+        inputs = dict(input_ids=ids, bbox=torch.cat([xy, xy + 40], -1), attention_mask=torch.ones_like(ids))
+        before = patched(**inputs).last_hidden_state
+        torch.testing.assert_close(before, eager(**inputs).last_hidden_state, atol=1e-5, rtol=1e-4)
+        state = {k: 2 * torch.randn_like(v) if "rel_pos" in k else v.clone() for k, v in eager.state_dict().items()}
+        eager.load_state_dict(state)
+        patched.load_state_dict(state)
+        expected = eager(**inputs).last_hidden_state
+        assert (expected - before).abs().max() > 1e-3
+        torch.testing.assert_close(patched(**inputs).last_hidden_state, expected, atol=1e-5, rtol=1e-4)
