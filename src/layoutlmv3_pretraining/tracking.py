@@ -16,7 +16,6 @@ The registry location is ``$LAYOUTLMV3_REGISTRY`` if set, else ``<repo>/experime
 from __future__ import annotations
 
 import datetime as dt
-import fcntl
 import hashlib
 import json
 import os
@@ -26,6 +25,11 @@ import subprocess
 import sys
 import uuid
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:   # Windows: no file locking, so do not write to one registry from several runs at once
+    fcntl = None
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -101,13 +105,15 @@ def append_record(record: dict, registry: Path | str | None = None) -> Path:
     path = Path(registry or default_registry())
     path.parent.mkdir(parents=True, exist_ok=True)
     line = (json.dumps(to_jsonable(record), sort_keys=False) + "\n").encode()
-    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o644)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        if fcntl is not None:
+            fcntl.flock(fd, fcntl.LOCK_EX)
         os.write(fd, line)
         os.fsync(fd)
     finally:
-        fcntl.flock(fd, fcntl.LOCK_UN)
+        if fcntl is not None:
+            fcntl.flock(fd, fcntl.LOCK_UN)
         os.close(fd)
     return path
 

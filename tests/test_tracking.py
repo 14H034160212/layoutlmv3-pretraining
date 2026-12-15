@@ -113,3 +113,20 @@ def test_run_tracker_without_wandb_project_is_unchanged(tmp_path, monkeypatch):
         run.log({"val/loss": 1.0}, step=1)  # no-op
         assert run.wandb_run is None
     assert "wandb_url" not in read_registry(reg)[-1]["outputs"]
+
+
+def test_registry_works_without_fcntl(tmp_path, monkeypatch):
+    """fcntl does not exist on Windows; the module must import and append records without it."""
+    import importlib.util
+    import sys
+
+    from layoutlmv3_pretraining import tracking
+
+    monkeypatch.setitem(sys.modules, "fcntl", None)   # makes `import fcntl` raise ImportError
+    spec = importlib.util.spec_from_file_location("tracking_without_fcntl", tracking.__file__)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.fcntl is None
+    for i in range(2):
+        module.append_record({"i": i}, tmp_path / "registry.jsonl")
+    assert module.read_registry(tmp_path / "registry.jsonl") == [{"i": 0}, {"i": 1}]
