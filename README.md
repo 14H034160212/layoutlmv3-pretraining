@@ -8,6 +8,10 @@ It is an independent re-implementation from the paper, not Microsoft's original 
 
 A write-up of what continued pre-training did and did not change: [blog post](https://14h034160212.github.io/blog/layoutlmv3-continued-pretraining.html) ([中文](https://14h034160212.github.io/blog/layoutlmv3-continued-pretraining-zh.html)).
 
+## Also here: fine-tuning on whole pages longer than 512 tokens
+
+[`long_documents/`](long_documents/) fine-tunes the released LayoutLMv3 checkpoints on whole pages of up to 2,048 or 4,096 tokens, without extra pre-training: the 1D position embeddings are tiled, and the relative position biases are gathered from small per-distance tables so attention fits in 16 GB. On VRDU Ad-buy forms, VRDU Registration forms and RealKIE invoices, whole pages beat 512-token truncation by about 24 to 25 F1. See its [README](long_documents/README.md).
+
 ## Key check: continued pre-training starts from the released checkpoint
 
 ![Starting points of continued pre-training and of fine-tuning](results/starting_points.png)
