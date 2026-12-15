@@ -85,6 +85,31 @@ def test_all_three_losses_backpropagate_into_backbone():
     assert model.layoutlmv3.image_mask_token.grad.abs().sum() > 0
 
 
+@pytest.mark.parametrize("empty", ["mlm", "mim", "wpa", "all"])
+def test_objective_without_labels_adds_zero_loss(empty):
+    """A batch in which an objective has no valid label (for example a page with one ordinary token, so MLM masks
+    nothing, or all-zero boxes, so WPA has no label) must not turn the total loss into NaN. That objective adds zero,
+    and the other objectives still train the encoder."""
+    torch.manual_seed(0)
+    model = LayoutLMv3ForPreTraining(tiny_config(), image_vocab_size=8)
+    batch = tiny_batch()
+    names = ["mlm", "mim", "wpa"] if empty == "all" else [empty]
+    for name in names:
+        batch[f"{name}_labels"] = torch.full_like(batch[f"{name}_labels"], -100)
+    out = model(**batch)
+    assert torch.isfinite(out.loss)
+    for name in names:
+        assert getattr(out, f"{name}_loss").item() == 0.0
+    out.loss.backward()
+    grads = [p.grad for p in model.parameters() if p.grad is not None]
+    assert all(torch.isfinite(g).all() for g in grads)
+    probe = model.layoutlmv3.encoder.layer[0].attention.self.query.weight.grad
+    if empty == "all":
+        assert probe is None or probe.abs().sum() == 0
+    else:
+        assert probe.abs().sum() > 0
+
+
 def test_image_mask_replaces_patches_only_where_masked():
     torch.manual_seed(0)
     model = LayoutLMv3ForPreTraining(tiny_config(), image_vocab_size=8).eval()

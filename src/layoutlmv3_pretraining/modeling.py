@@ -142,6 +142,19 @@ def _read_checkpoint_tensor(name_or_path: str, key: str) -> torch.Tensor:
         return f.get_tensor(name)
 
 
+def _masked_cross_entropy(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
+    """Mean cross-entropy over the labels that are not -100, and 0 when there are none.
+
+    ``F.cross_entropy(..., ignore_index=-100)`` returns NaN (0 / 0) when every label is ignored, for example a page
+    with a single ordinary token, where MLM masks nothing, or all-zero boxes, where WPA has no label. That NaN would
+    reach the total loss and the other objectives. Dividing the summed loss by the clamped count gives the same value
+    and gradient as the mean whenever there is a label, and zero otherwise.
+    """
+    labels = labels.reshape(-1)
+    total = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), labels, ignore_index=-100, reduction="sum")
+    return total / (labels != -100).sum().clamp(min=1)
+
+
 class LayoutLMv3ForPreTraining(LayoutLMv3PreTrainedModel):
     """Sum of the three objectives. Every term is a tensor, so all of them back-propagate."""
 
@@ -291,14 +304,11 @@ class LayoutLMv3ForPreTraining(LayoutLMv3PreTrainedModel):
 
         losses = {}
         if mlm_labels is not None:
-            losses["mlm"] = F.cross_entropy(mlm_logits.reshape(-1, mlm_logits.shape[-1]),
-                                            mlm_labels.reshape(-1), ignore_index=-100)
+            losses["mlm"] = _masked_cross_entropy(mlm_logits, mlm_labels)
         if mim_labels is not None:
-            losses["mim"] = F.cross_entropy(mim_logits.reshape(-1, mim_logits.shape[-1]),
-                                            mim_labels.reshape(-1), ignore_index=-100)
+            losses["mim"] = _masked_cross_entropy(mim_logits, mim_labels)
         if wpa_labels is not None:
-            losses["wpa"] = F.cross_entropy(wpa_logits.reshape(-1, 2), wpa_labels.reshape(-1),
-                                            ignore_index=-100)
+            losses["wpa"] = _masked_cross_entropy(wpa_logits, wpa_labels)
         return LayoutLMv3PreTrainingOutput(
             loss=sum(losses.values()) if losses else None,
             mlm_loss=losses.get("mlm"), mim_loss=losses.get("mim"), wpa_loss=losses.get("wpa"),
