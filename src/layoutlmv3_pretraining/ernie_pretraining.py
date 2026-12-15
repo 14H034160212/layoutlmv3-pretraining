@@ -26,6 +26,7 @@ from torch.utils.data import get_worker_info
 
 from . import ernie_layout
 from .masking import span_mask
+from .modeling import _masked_cross_entropy
 
 
 @dataclass
@@ -75,10 +76,9 @@ class ErnieLayoutForPreTraining(nn.Module):
         tia_logits = self.tia_head(text)
         losses = {}
         if mlm_labels is not None:
-            losses["mlm"] = F.cross_entropy(mlm_logits.reshape(-1, mlm_logits.shape[-1]), mlm_labels.reshape(-1),
-                                            ignore_index=-100)
+            losses["mlm"] = _masked_cross_entropy(mlm_logits, mlm_labels)
         if tia_labels is not None:
-            losses["tia"] = F.cross_entropy(tia_logits.reshape(-1, 2), tia_labels.reshape(-1), ignore_index=-100)
+            losses["tia"] = _masked_cross_entropy(tia_logits, tia_labels)
         return ErniePreTrainingOutput(loss=sum(losses.values()) if losses else None, mlm_loss=losses.get("mlm"),
                                       tia_loss=losses.get("tia"), mlm_logits=mlm_logits, tia_logits=tia_logits)
 

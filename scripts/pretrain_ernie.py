@@ -33,7 +33,8 @@ from layoutlmv3_pretraining.tracking import RunTracker  # noqa: E402
 
 def evaluate(model, val_batches, device):
     model.eval()
-    agg = {k: [] for k in ("loss", "mlm_loss", "tia_loss", "mlm_acc", "tia_acc")}
+    agg = {k: [] for k in ("loss", "mlm_loss", "tia_loss")}
+    hits = {"mlm": [0, 0], "tia": [0, 0]}
     tia_p, tia_y = [], []
     with torch.no_grad():
         for batch in val_batches:
@@ -42,16 +43,24 @@ def evaluate(model, val_batches, device):
                 out = model(**batch)
             for k in ("loss", "mlm_loss", "tia_loss"):
                 agg[k].append(getattr(out, k).item())
-            agg["mlm_acc"].append(base.accuracy(out.mlm_logits, batch["mlm_labels"]))
-            agg["tia_acc"].append(base.accuracy(out.tia_logits, batch["tia_labels"]))
+            for k in hits:
+                correct, count = base.correct_and_count(getattr(out, f"{k}_logits"), batch[f"{k}_labels"])
+                hits[k][0] += correct
+                hits[k][1] += count
             m = batch["tia_labels"] != -100
             tia_p.append(out.tia_logits.float().softmax(-1)[..., 1][m].cpu())
             tia_y.append(batch["tia_labels"][m].cpu())
     model.train()
     res = {k: round(float(np.mean(v)), 4) for k, v in agg.items()}
-    p, y = torch.cat(tia_p).numpy(), torch.cat(tia_y).numpy()
-    res["tia_auc"] = round(float(roc_auc_score(y, p)), 4) if len(set(y.tolist())) == 2 else float("nan")
-    res["tia_majority"] = round(float(max(y.mean(), 1 - y.mean())), 4)
+    for k, (correct, count) in hits.items():   # pooled over all valid labels; left out when there are none
+        res[f"{k}_labels"] = count
+        if count:
+            res[f"{k}_acc"] = round(correct / count, 4)
+    if hits["tia"][1]:
+        p, y = torch.cat(tia_p).numpy(), torch.cat(tia_y).numpy()
+        if len(set(y.tolist())) == 2:   # undefined with one class only
+            res["tia_auc"] = round(float(roc_auc_score(y, p)), 4)
+        res["tia_majority"] = round(float(max(y.mean(), 1 - y.mean())), 4)
     return res
 
 

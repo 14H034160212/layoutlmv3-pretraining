@@ -655,3 +655,56 @@ def test_param_groups_exclude_biases_norms_and_embeddings_from_weight_decay():
     assert lr["layoutlmv3.encoder.layer.0.attention.self.query.bias"] == pytest.approx(1e-4 * 0.5 ** 2)
     assert lr["layoutlmv3.embeddings.word_embeddings.weight"] == lr["layoutlmv3.patch_embed.proj.weight"]
     assert lr["mim_head.1.weight"] == lr["mim_head.1.bias"] == pytest.approx(1e-3)
+
+
+# ------------------------------------------------------------------ scripts/pretrain.py: small datasets and validation
+
+def _pretrain_script():
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("pretrain", Path(__file__).parents[1] / "scripts" / "pretrain.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_too_few_training_documents_stop_with_a_message():
+    script = _pretrain_script()
+    script.check_split(8, 20, 8)
+    with pytest.raises(SystemExit, match="7 training documents.*--val_docs or --batch_size"):
+        script.check_split(7, 20, 8)
+
+
+def test_validation_pools_accuracy_over_valid_labels():
+    """A batch without MLM or WPA labels must not turn the accuracies into NaN, and batches count by their labels."""
+    script = _pretrain_script()
+    torch.manual_seed(0)
+    model = LayoutLMv3ForPreTraining(tiny_config(), image_vocab_size=8).eval()
+    batches = [tiny_batch(seed=0), tiny_batch(seed=1), tiny_batch(seed=2)]
+    for name in ("mlm_labels", "wpa_labels"):
+        batches[1][name] = torch.full_like(batches[1][name], -100)
+    batches[2]["wpa_labels"][:, 1:] = -100
+    res = script.evaluate(model, batches, "cpu", None)
+    model.eval()
+    for name in ("mlm", "mim", "wpa"):
+        correct = count = 0
+        for b in batches:
+            with torch.no_grad():
+                pred = getattr(model(**b), f"{name}_logits").argmax(-1)
+            valid = b[f"{name}_labels"] != -100
+            correct += (pred[valid] == b[f"{name}_labels"][valid]).sum().item()
+            count += valid.sum().item()
+        assert res[f"{name}_labels"] == count and res[f"{name}_acc"] == pytest.approx(correct / count, abs=1e-4)
+    assert all(v == v for v in res.values())   # no NaN
+
+
+def test_validation_without_wpa_labels_skips_wpa_metrics():
+    script = _pretrain_script()
+    model = LayoutLMv3ForPreTraining(tiny_config(), image_vocab_size=8)
+    b = tiny_batch()
+    b["wpa_labels"] = torch.full_like(b["wpa_labels"], -100)
+    res = script.evaluate(model, [b], "cpu", None)
+    assert res["wpa_labels"] == 0 and res["wpa_loss"] == 0
+    assert not {"wpa_acc", "wpa_auc", "wpa_bal_acc", "wpa_majority"} & res.keys()
+    assert "mlm_acc" in res and "mim_acc" in res

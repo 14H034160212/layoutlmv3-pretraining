@@ -49,9 +49,17 @@ def parse_range(spec: str) -> list[int]:
     return out
 
 
-def accuracy(logits, labels):
+def correct_and_count(logits, labels):
+    """Correct predictions and number of valid labels (not -100)."""
     m = labels != -100
-    return (logits.argmax(-1)[m] == labels[m]).float().mean().item() if m.any() else float("nan")
+    return int((logits.argmax(-1)[m] == labels[m]).sum()), int(m.sum())
+
+
+def check_split(train_docs: int, val_docs: int, batch_size: int):
+    """The training loader drops the last incomplete batch, so fewer documents than one batch would never give a step."""
+    if train_docs < batch_size:
+        raise SystemExit(f"{train_docs} training documents are left after holding out {val_docs} for validation, fewer "
+                         f"than one batch of {batch_size}. Use a smaller --val_docs or --batch_size.")
 
 
 def to_device(batch, device, img_tok):
@@ -63,9 +71,11 @@ def to_device(batch, device, img_tok):
 
 @torch.no_grad()
 def evaluate(model, val_batches, device, img_tok):
-    """Mean of per-batch losses/accuracies, plus pooled WPA AUC / balanced accuracy and MIM target statistics."""
+    """Mean of per-batch losses; accuracies, WPA AUC / balanced accuracy and MIM target statistics pooled over all valid
+    labels. ``*_labels`` is the number of valid labels; the metrics of an objective without any are left out."""
     model.eval()
-    agg = {k: [] for k in ("loss", "mlm_loss", "mim_loss", "wpa_loss", "mlm_acc", "mim_acc", "wpa_acc")}
+    agg = {k: [] for k in ("loss", "mlm_loss", "mim_loss", "wpa_loss")}
+    hits = {k: [0, 0] for k in ("mlm", "mim", "wpa")}
     wpa_p, wpa_y, mim_y = [], [], []
     for batch in val_batches:
         batch = to_device(batch, device, img_tok)
@@ -73,23 +83,31 @@ def evaluate(model, val_batches, device, img_tok):
             out = model(**batch)
         for k in ("loss", "mlm_loss", "mim_loss", "wpa_loss"):
             agg[k].append(getattr(out, k).item())
-        agg["mlm_acc"].append(accuracy(out.mlm_logits, batch["mlm_labels"]))
-        agg["mim_acc"].append(accuracy(out.mim_logits, batch["mim_labels"]))
-        agg["wpa_acc"].append(accuracy(out.wpa_logits, batch["wpa_labels"]))
+        for k in hits:
+            correct, count = correct_and_count(getattr(out, f"{k}_logits"), batch[f"{k}_labels"])
+            hits[k][0] += correct
+            hits[k][1] += count
         m = batch["wpa_labels"] != -100
         wpa_p.append(out.wpa_logits.float().softmax(-1)[..., 1][m].cpu()); wpa_y.append(batch["wpa_labels"][m].cpu())
         mim_y.append(batch["mim_labels"][batch["mim_labels"] != -100].cpu())
     model.train()
     res = {k: round(sum(v) / len(v), 4) for k, v in agg.items()}
-    p, y = torch.cat(wpa_p).numpy(), torch.cat(wpa_y).numpy()
-    res["wpa_auc"] = round(float(roc_auc_score(y, p)), 4) if len(set(y.tolist())) == 2 else float("nan")
-    res["wpa_bal_acc"] = round(float(balanced_accuracy_score(y, p > 0.5)), 4)
-    res["wpa_majority"] = round(float(max(y.mean(), 1 - y.mean())), 4)
-    counts = torch.bincount(torch.cat(mim_y)).float()
-    probs = counts[counts > 0] / counts.sum()
-    res["mim_codes_used"] = int((counts > 0).sum())
-    res["mim_code_perplexity"] = round(float(torch.exp(-(probs * probs.log()).sum())), 1)
-    res["mim_majority"] = round(float(probs.max()), 4)
+    for k, (correct, count) in hits.items():
+        res[f"{k}_labels"] = count
+        if count:
+            res[f"{k}_acc"] = round(correct / count, 4)
+    if hits["wpa"][1]:
+        p, y = torch.cat(wpa_p).numpy(), torch.cat(wpa_y).numpy()
+        if len(set(y.tolist())) == 2:   # undefined with one class only
+            res["wpa_auc"] = round(float(roc_auc_score(y, p)), 4)
+        res["wpa_bal_acc"] = round(float(balanced_accuracy_score(y, p > 0.5)), 4)
+        res["wpa_majority"] = round(float(max(y.mean(), 1 - y.mean())), 4)
+    if hits["mim"][1]:
+        counts = torch.bincount(torch.cat(mim_y)).float()
+        probs = counts[counts > 0] / counts.sum()
+        res["mim_codes_used"] = int((counts > 0).sum())
+        res["mim_code_perplexity"] = round(float(torch.exp(-(probs * probs.log()).sum())), 1)
+        res["mim_majority"] = round(float(probs.max()), 4)
     return res
 
 
@@ -107,6 +125,7 @@ def save_train_state(path: Path, **state):
 
 def build_hf_corpus(a, processor):
     raw = load_dataset(a.dataset, split=a.split).shuffle(seed=a.seed)
+    check_split(max(len(raw) - a.val_docs, 0), min(a.val_docs, len(raw)), a.batch_size)
     enc = raw.map(lambda ex: encode_documents(processor, ex), batched=True, batch_size=16,
                   remove_columns=raw.column_names)
     enc.set_format("torch")
