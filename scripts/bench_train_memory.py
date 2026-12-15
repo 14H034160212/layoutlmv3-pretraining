@@ -17,6 +17,7 @@ Example:
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import time
 
@@ -76,6 +77,7 @@ def measure(
         use_sdpa_attention,
     )
 
+    gc.collect()  # patched models hold reference cycles; without this the previous model is still counted in the peak
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
     model, family = build(method, length, num_labels=7)

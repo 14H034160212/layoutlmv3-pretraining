@@ -58,7 +58,7 @@ These differences from the paper or quirks are known and left as they are:
 ## Quick start
 
 ```bash
-pip install -e ".[dev]"
+pip install -e ".[dev]"      # tested on Linux, Python 3.11, PyTorch 2.6, transformers 4.57
 pytest tests                    # 35 tests, CPU, ~10 seconds (one is skipped without the DALL-E weights)
 
 # continued pre-training on FUNSD train (words and boxes from the dataset, no OCR), k-means MIM targets
@@ -75,6 +75,13 @@ python scripts/finetune_funsd.py --task cord  --model runs/idl_dalle_base/backbo
 ```
 
 `scripts/run_experiment.sh` runs the FUNSD-only experiment and `scripts/run_idl_experiment.sh` the IDL one (`SIZE=base` or `SIZE=large`).
+
+### Using your own documents
+
+- `--corpus hf` holds out `--val_docs` documents (default 20) for validation and drops the last incomplete training batch. With few documents, lower `--val_docs` or `--batch_size`; the script stops with a message when less than one batch is left for training.
+- Validation accuracies are pooled over all valid labels, and `mlm_labels`, `mim_labels` and `wpa_labels` in the log give their number. The metrics of an objective without valid labels (for example WPA when every box is zero) are left out. The results below were logged with the earlier per-batch average.
+- Tested checkpoints: `microsoft/layoutlmv3-base` and `microsoft/layoutlmv3-large`. `microsoft/layoutlmv3-base-chinese` uses an XLM-R tokenizer, which `LayoutLMv3Processor` cannot load, so the scripts do not support it.
+- On Windows, the run registry works without file locking, so do not start several runs that write to the same registry. Windows is otherwise untested.
 
 ### Training options
 
@@ -522,7 +529,7 @@ Write-up: [blog](https://14h034160212.github.io/blog/long-documents-layoutlmv3-1
 | `chunked`: SDPA over 512-query blocks | 0.70 GB / 45 ms | 0.77 GB / 176 ms | 0.88 GB / 556 ms | 1.08 GB / 2.1 s |
 | `flex`: FlexAttention, biases inside the kernel | 0.71 GB / 37 ms | 0.74 GB / 77 ms | 0.79 GB / 162 ms | 0.87 GB / 613 ms |
 
-Training, batch 2, fp16, peak memory / time per step (`results/long_docs/train_memory_v3_*.json`): at 2048 tokens `sdpa` 7.65 GB / 0.32 s, `lut` 7.05 GB / 0.28 s, `lut` + gradient checkpointing 3.99 GB / 0.35 s, `flex` 4.68 GB / 0.40 s; at 4096 only `lut` + checkpointing (6.71 GB / 0.70 s), `flex` (4.93 GB / 1.29 s) and `chunked` (5.99 GB / 1.95 s) fit.
+Training, batch 2, fp16, peak memory / time per step (`results/long_docs/train_memory_v4*.json`): at 2048 tokens `sdpa` 7.25 GB / 0.10 s, `lut` 6.35 GB / 0.09 s, `lut` + gradient checkpointing 2.62 GB / 0.11 s, `flex` 3.41 GB / 0.19 s, `chunked` 3.41 GB / 0.25 s; at 4096 `lut` + checkpointing 4.47 GB / 0.32 s, `flex` 4.97 GB / 0.57 s and `chunked` 5.03 GB / 0.90 s, while `sdpa` and `lut` without checkpointing do not fit.
 
 **Same model, four attentions, real data** (`--eval_flex`, `results/long_docs/vrdu_v3_extpos2048_flexcompare.json`, [W&B wj2p542x](https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining/runs/wj2p542x)): one LayoutLMv3 fine-tuned on VRDU at 2048 tokens with `sdpa` (seed 1), then evaluated on the 774 test pages with each attention (fp32, batch 8, fixed padding to 2048). All four give F1 92.96 and the same prediction for 100% of the labelled tokens. Evaluation time / peak memory: `sdpa` 108 s / 14.75 GB, `lut` 95 s / 7.54 GB, `chunked` 290 s / 3.07 GB, `flex` 330 s / 2.04 GB (FlexAttention here runs in fp32 and without a block mask for the padding, so it is slower than in the fp16 benchmark above).
 
@@ -549,10 +556,12 @@ With `--sdpa`, LayoutLMv3 at 1024 tokens needs less memory than transformers' at
 | | 1024, batch 2 | 2048, batch 2 | 4096, batch 1 | 4096, batch 2 |
 |---|---:|---:|---:|---:|
 | LayoutLMv3, tiled positions | 7.4 GB | OOM | OOM | OOM |
-| + `--sdpa` | 3.7 GB | 8.3 GB | 12.6 GB | OOM |
-| + `--sdpa --gradient_checkpointing` | 4.8 GB | 8.0 GB | 9.9 GB | OOM |
+| + `--sdpa` | 3.7 GB | 7.3 GB | 10.3 GB | OOM |
+| + `--sdpa --gradient_checkpointing` | 2.7 GB | 4.6 GB | 7.1 GB | 12.8 GB |
 | ERNIE-Layout, extrapolation, index-select biases | 5.3 GB | 7.9 GB | 10.6 GB | OOM |
 | + `--gradient_checkpointing` | 5.3 GB | 5.3 GB | 5.5 GB | 8.0 GB |
+
+These numbers are from `results/long_docs/train_memory_v4.json`. Earlier versions of this README gave higher values for some LayoutLMv3 settings, because `bench_train_memory.py` did not release the previous model before measuring the next one; the older `train_memory*.json` files still contain them.
 
 Before the index-select change, ERNIE-Layout's extrapolation model did not fit 2048 at batch 2. Two changes, both exact (tests in `tests/test_long_docs_memory.py`):
 - `--sdpa` (`long_docs.use_sdpa_attention`): LayoutLMv3's self-attention through `scaled_dot_product_attention`, with the relative-position biases and padding mask as one additive mask shared by all layers. transformers' implementation keeps the n x n attention probabilities of every layer for the backward pass.
