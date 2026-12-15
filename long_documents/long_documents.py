@@ -8,16 +8,20 @@ Two changes to Hugging Face ``transformers``' LayoutLMv3, both applied to an alr
   distance between two tokens, so they are gathered once per forward pass from small per-distance tables, in the
   compute dtype, shared by all layers, and passed to ``scaled_dot_product_attention`` as its additive mask. The
   memory-efficient SDPA kernel runs on V100 tensor cores and does not store attention probabilities.
+
+``checkpoint_encoder_layers`` adds gradient checkpointing, which ``transformers``' LayoutLMv3 models do not support.
 """
 
 from __future__ import annotations
 
+import functools
 import math
 import types
 
 import torch
 import torch.nn.functional as F
 from torch import nn
+from torch.utils.checkpoint import checkpoint
 
 
 def extend_position_embeddings(model: nn.Module, max_length: int) -> nn.Module:
@@ -69,27 +73,33 @@ def use_lut_attention(model: nn.Module) -> nn.Module:
     from transformers.models.layoutlmv3.modeling_layoutlmv3 import LayoutLMv3Encoder, LayoutLMv3SelfAttention
 
     encoder = next(m for m in model.modules() if isinstance(m, LayoutLMv3Encoder))
-    state: dict = {}
+    state: dict = {"pass": 0}
 
     # The encoder normally builds (batch, heads, n, n) biases here; record the positions and boxes instead.
     def record_1d(self, position_ids):
         state["pos"] = position_ids
+        state["pass"] += 1
         return position_ids.new_zeros(())
 
     def record_2d(self, bbox):
         state["x"], state["y"] = bbox[:, :, 0], bbox[:, :, 3]
+        state["pass"] += 1
         return bbox.new_zeros(())
 
     encoder._cal_1d_pos_emb = types.MethodType(record_1d, encoder)
     encoder._cal_2d_pos_emb = types.MethodType(record_2d, encoder)
     n_xy = 1024   # bbox coordinates are 0-1000
 
+    def version(weight):
+        # weights created under torch.inference_mode() have no version counter: rebuild their tables in every forward pass
+        return ("pass", state["pass"]) if weight.is_inference() else weight._version
+
     def tables(dtype, device, scale):
         """(heads, distances) bias tables, already bucketed and scaled, indexed by distance + offset."""
         n_pos = encoder.config.max_position_embeddings
         # load_state_dict and other in-place updates bump a tensor's version, and replacing a module changes its data
         # pointer, so either rebuilds the tables instead of reusing ones built from the old weights
-        weights = tuple((w.weight.data_ptr(), w.weight._version) for w in
+        weights = tuple((w.weight.data_ptr(), version(w.weight)) for w in
                         (getattr(encoder, n, None) for n in ("rel_pos_bias", "rel_pos_x_bias", "rel_pos_y_bias"))
                         if w is not None)
         key = (dtype, device, scale, n_pos, weights)
@@ -155,4 +165,21 @@ def use_lut_attention(model: nn.Module) -> nn.Module:
     for module in model.modules():
         if isinstance(module, LayoutLMv3SelfAttention):
             module.forward = types.MethodType(forward, module)
+    return model
+
+
+def checkpoint_encoder_layers(model: nn.Module) -> nn.Module:
+    """Gradient checkpointing: recompute each encoder layer's activations in the backward pass instead of storing them.
+
+    ``transformers``' ``LayoutLMv3ForTokenClassification`` rejects ``gradient_checkpointing_enable()``.
+    """
+    for name, module in model.named_modules():
+        if name.endswith("encoder.layer") and isinstance(module, nn.ModuleList):
+            for layer in module:
+                def forward(self, *args, _original=layer.forward, **kwargs):
+                    if not self.training or not torch.is_grad_enabled():
+                        return _original(*args, **kwargs)
+                    return checkpoint(functools.partial(_original, **kwargs), *args, use_reentrant=False)
+
+                layer.forward = types.MethodType(forward, layer)
     return model

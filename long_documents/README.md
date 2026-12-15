@@ -27,7 +27,7 @@ Inference memory for one page, fp16, LayoutLMv3-base (197 image tokens added):
 | `transformers` attention | 0.81 GB | 2.06 GB | 5.77 GB |
 | `use_lut_attention` | 0.69 GB | 0.80 GB | 1.57 GB |
 
-Fine-tuning at 2,048 tokens (batch 2, fp16, gradient checkpointing) peaks at 4.0 GB, and at 4,096 tokens at 6.7 GB. Batches are padded only to their longest page, so short pages cost the same as before.
+Fine-tuning at 2,048 tokens (batch 2, `--fp16 --gradient_checkpointing`) peaks at 2.6 GB, and at 4,096 tokens at 4.5 GB. (An earlier version of this page said 4.0 and 6.7 GB: the benchmark still counted the previously measured model.) Batches are padded only to their longest page, so short pages cost the same as before.
 
 These numbers were measured on an A100 limited to 15 GB and to kernels a V100 supports, not on a V100. Each result comes from a run logged in the [layoutlmv3-pretraining](https://github.com/14H034160212/layoutlmv3-pretraining) repository (README, "Long documents within a 16 GB GPU").
 
@@ -55,6 +55,15 @@ python finetune.py --data data/vrdu_adbuy --max_length 512    # baseline: pages 
 python finetune.py --data data/vrdu_adbuy --max_length 2048   # whole pages
 ```
 
+The results above use these defaults (fp32). To train with the memory given above and keep the model:
+
+```bash
+python finetune.py --data data/vrdu_adbuy --max_length 2048 --fp16 --gradient_checkpointing --eval_batch_size 1 \
+    --seeds 1 --output_dir runs/vrdu_adbuy_2048
+```
+
+On Ad-buy this reaches 92.42 F1 (one seed; fp32, 5 seeds: 92.52) and peaks at 2.6 GB. Use `--max_length 4096` for the 4.5 GB setting. With several seeds, each model goes to `seed<N>/` in the output directory.
+
 On your own model:
 
 ```python
@@ -67,15 +76,30 @@ processor = LayoutLMv3Processor.from_pretrained("microsoft/layoutlmv3-base", app
 encoding = processor(image, words, boxes=boxes, word_labels=labels, truncation=True, max_length=2048)
 ```
 
+Extending the model does not change the tokenizer: its `model_max_length` stays 512, and `truncation=True` without `max_length` still cuts the page there. Set it before saving (`finetune.py --output_dir` does this):
+
+```python
+processor.tokenizer.model_max_length = 2048
+model.save_pretrained(output_dir)
+processor.save_pretrained(output_dir)
+
+model = LayoutLMv3ForTokenClassification.from_pretrained(output_dir)
+model = use_lut_attention(model)   # optional: same outputs with less memory; not stored in the checkpoint
+processor = LayoutLMv3Processor.from_pretrained(output_dir, apply_ocr=False)
+inputs = processor(image, words, boxes=boxes, truncation=True, return_tensors="pt")
+```
+
 ## Files
 
-- `long_documents.py`: `extend_position_embeddings` and `use_lut_attention`
+- `long_documents.py`: `extend_position_embeddings`, `use_lut_attention` and `checkpoint_encoder_layers`
 - `finetune.py`: token-classification fine-tuning and strict entity F1
 - `prepare_vrdu.py`, `prepare_realkie.py`: page-level datasets from VRDU and RealKIE
 - `test_long_documents.py`: CPU tests (`python -m pytest test_long_documents.py`)
 
 ## Notes
 
+- Tested with `microsoft/layoutlmv3-base`, `transformers` 4.57 and PyTorch 2.6 on Linux. `microsoft/layoutlmv3-base-chinese` uses an XLM-R tokenizer, which `LayoutLMv3Processor` cannot load, so these scripts do not support it.
+- `transformers`' `LayoutLMv3ForTokenClassification` does not support `gradient_checkpointing_enable()`; use `checkpoint_encoder_layers(model)`.
 - `use_lut_attention` does not support `output_attentions` or `head_mask`.
 - As in `transformers` since 4.42, the relative position bias tables are not trained ([huggingface/transformers#50636](https://github.com/huggingface/transformers/issues/50636)).
 - The copy initialisation of positions is also proposed for all encoders with learned absolute positions in [huggingface/transformers#50769](https://github.com/huggingface/transformers/issues/50769).

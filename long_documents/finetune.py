@@ -11,7 +11,10 @@ Examples:
     # baseline: pages cut at 512 tokens
     python finetune.py --data data/vrdu_adbuy --max_length 512
     # whole pages up to 2048 tokens
-    python finetune.py --data data/vrdu_adbuy --max_length 2048 --gradient_checkpointing
+    python finetune.py --data data/vrdu_adbuy --max_length 2048
+    # the same with less GPU memory, and keep the model and processor
+    python finetune.py --data data/vrdu_adbuy --max_length 2048 --fp16 --gradient_checkpointing --eval_batch_size 1 \\
+        --seeds 1 --output_dir runs/vrdu_adbuy_2048
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -27,7 +31,7 @@ from seqeval.metrics import f1_score
 from torch.utils.data import DataLoader
 from transformers import LayoutLMv3ForTokenClassification, LayoutLMv3Processor, get_linear_schedule_with_warmup
 
-from long_documents import extend_position_embeddings, use_lut_attention
+from long_documents import checkpoint_encoder_layers, extend_position_embeddings, use_lut_attention
 
 
 def encode(processor, examples, max_length):
@@ -67,12 +71,13 @@ def collate(pad_id):
 
 
 @torch.no_grad()
-def evaluate(model, test, tails, names, device, fn):
+def evaluate(model, test, tails, names, device, fn, batch_size=4, fp16=False):
     model.eval()
     y_true, y_pred = [], []
-    for b in DataLoader(test, batch_size=4, collate_fn=fn):
+    for b in DataLoader(test, batch_size=batch_size, collate_fn=fn):
         b = {k: v.to(device) for k, v in b.items()}
-        pred = model(**b).logits.argmax(-1)
+        with torch.autocast(device.type, dtype=torch.float16, enabled=fp16):
+            pred = model(**b).logits.argmax(-1)
         for p, gold in zip(pred.tolist(), b["labels"].tolist()):
             keep = [(names[pi], names[gi]) for pi, gi in zip(p, gold) if gi != -100]
             y_pred.append([x for x, _ in keep])
@@ -97,29 +102,38 @@ def run(ds, a, seed, device):
         split.set_format("torch", columns=["pixel_values"], output_all_columns=True)
     model = LayoutLMv3ForTokenClassification.from_pretrained(
         a.model, num_labels=len(names), id2label=dict(enumerate(names)), label2id={n: i for i, n in enumerate(names)})
-    if a.max_length > 512:
-        extend_position_embeddings(model, a.max_length)
+    extend_position_embeddings(model, a.max_length)   # no change if the model already has enough positions
     use_lut_attention(model)
     if a.gradient_checkpointing:
-        model.gradient_checkpointing_enable()
+        checkpoint_encoder_layers(model)
     model.to(device).train()
     fn = collate(processor.tokenizer.pad_token_id)
     g = torch.Generator().manual_seed(seed)
     loader = DataLoader(train, batch_size=a.batch_size, shuffle=True, generator=g, collate_fn=fn)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr)
     sched = get_linear_schedule_with_warmup(opt, int(0.1 * a.steps), a.steps)
+    scaler = torch.amp.GradScaler("cuda", enabled=a.fp16)
     step = 0
     while step < a.steps:
         for b in loader:
             b = {k: v.to(device) for k, v in b.items()}
-            model(**b).loss.backward()
-            opt.step()
+            with torch.autocast(device.type, dtype=torch.float16, enabled=a.fp16):
+                loss = model(**b).loss
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
             sched.step()
             opt.zero_grad()
             step += 1
             if step >= a.steps:
                 break
-    return evaluate(model, test, tails, names, device, fn)
+    f1 = evaluate(model, test, tails, names, device, fn, a.eval_batch_size, a.fp16)
+    if a.output_dir:
+        out = Path(a.output_dir) / f"seed{seed}" if len(a.seeds) > 1 else Path(a.output_dir)
+        processor.tokenizer.model_max_length = a.max_length   # otherwise truncation=True alone still cuts at 512
+        model.save_pretrained(out)
+        processor.save_pretrained(out)
+    return f1
 
 
 def main():
@@ -131,11 +145,17 @@ def main():
     ap.add_argument("--lr", type=float, default=3e-5)
     ap.add_argument("--batch_size", type=int, default=2)
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
-    ap.add_argument("--gradient_checkpointing", action="store_true")
+    ap.add_argument("--eval_batch_size", type=int, default=4)
+    ap.add_argument("--fp16", action="store_true", help="fp16 autocast with a GradScaler (needs a GPU)")
+    ap.add_argument("--gradient_checkpointing", action="store_true",
+                    help="recompute the encoder layers in the backward pass to save memory")
+    ap.add_argument("--output_dir", help="save the fine-tuned model and processor here (seed<N>/ with several seeds)")
     ap.add_argument("--out", help="write the per-seed F1 to this JSON file")
     a = ap.parse_args()
     ds = load_from_disk(a.data)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if a.fp16 and device.type != "cuda":
+        ap.error("--fp16 needs a GPU")
     t0, f1s = time.time(), []
     for s in a.seeds:
         f1s.append(round(run(ds, a, s, device), 4))
