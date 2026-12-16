@@ -2,7 +2,7 @@
 
 [LayoutLMv3](https://arxiv.org/abs/2204.08387) is pre-trained with three objectives: masked language modelling (MLM), masked image modelling (MIM) and word-patch alignment (WPA). The official release includes fine-tuning code but not the pre-training code, and people keep asking for it (see [microsoft/unilm#733](https://github.com/microsoft/unilm/issues/733), [#1042](https://github.com/microsoft/unilm/issues/1042), [#1609](https://github.com/microsoft/unilm/issues/1609), [#772](https://github.com/microsoft/unilm/issues/772) and [#785](https://github.com/microsoft/unilm/issues/785)).
 
-This repository is a small, tested implementation of the three objectives on top of `transformers`' `LayoutLMv3Model`. You can use it for continued pre-training of `microsoft/layoutlmv3-base` or `-large` on your own documents, or as a reference for how the objectives fit together.
+This repository is a small, tested implementation of the three objectives on top of `transformers`' `LayoutLMv3Model`. You can use it for continued pre-training of `microsoft/layoutlmv3-base` or `-large` on your own documents, or as a reference for how the objectives fit together. Microsoft's [LayoutLMv3 README](https://github.com/microsoft/unilm/tree/master/layoutlmv3#community-contributions) lists it under community contributions; it is an independent implementation, not an official Microsoft release.
 
 It is an independent re-implementation from the paper, not Microsoft's original code.
 
