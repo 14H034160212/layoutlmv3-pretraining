@@ -490,7 +490,7 @@ So there is **no gain**, which is what you should expect from 129 documents. The
 | 512-token windows, stride 128 | 92.78 ± 0.30 | 22.4 | [4b0td6ek](https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining/runs/4b0td6ek) |
 | **tiled positions, 2048, `--dynamic_padding`** | **92.88 ± 0.17** | 39.8 | [ax6vuu0v](https://forge.coreweave.com/wandb/qbao775/layoutlmv3-pretraining/runs/ax6vuu0v) |
 
-No pre-training: the 1D position embeddings are tiled and the model is fine-tuned on the task (2,000 steps, batch 2). For LayoutLMv3, reading the whole page at 2048 tokens beats windows by 1.6 points (paired t-test p = 0.007, 5/5 seeds) and truncation by 24 points, and takes 1.5x the time of truncation. For ERNIE-Layout, 2048 tokens and windows are tied (+0.10, p = 0.28), both 22 points above truncation. ERNIE-Layout times are noisy: the GPU was shared with other jobs.
+No pre-training: the 1D position embeddings are tiled and the model is fine-tuned on the task (2,000 steps, batch 2). Copying positions to extend LayoutLMv3 is not new: [Zhang et al. (2024)](https://arxiv.org/abs/2402.02379) did it up to 1,024 tokens. For LayoutLMv3, reading the whole page at 2048 tokens beats windows by 1.6 points (paired t-test p = 0.007, 5/5 seeds) and truncation by 24 points, and takes 1.5x the time of truncation. For ERNIE-Layout, 2048 tokens and windows are tied (+0.10, p = 0.28), both 22 points above truncation. ERNIE-Layout times are noisy: the GPU was shared with other jobs.
 
 **Three real long-document datasets** (5 seeds each, `--protocol strict`, every field word scored; truncation is the LayoutLMv3 / ERNIE-Layout baseline):
 

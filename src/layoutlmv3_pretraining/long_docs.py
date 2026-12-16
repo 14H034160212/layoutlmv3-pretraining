@@ -38,6 +38,26 @@ def extend_position_embeddings(layoutlmv3: nn.Module, max_length: int, mode: str
     return layoutlmv3
 
 
+def extend_lilt_position_embeddings(lilt: nn.Module, max_length: int, mode: str = "copy") -> nn.Module:
+    """The same for a LiltModel. LiLT has two learned 1D position tables, one in the text stream and one in the
+    layout stream, and both are extended. Unlike LayoutLMv3 it has no relative position biases, so repeated positions
+    are only told apart by the words' boxes."""
+    text, layout = lilt.embeddings, lilt.layout_embeddings
+    offset = text.padding_idx + 1
+    n = max_length + offset
+    if n <= text.position_embeddings.weight.shape[0]:
+        return lilt
+    for owner, name in ((text, "position_embeddings"), (layout, "box_position_embeddings")):
+        old = getattr(owner, name).weight.data
+        new = nn.Embedding(n, old.shape[1], padding_idx=text.padding_idx).to(old.device, old.dtype)
+        new.weight.data = torch.cat([old[:offset], _resize_rows(old[offset:], n - offset, mode)]).clone()
+        setattr(owner, name, new)
+    text.register_buffer("position_ids", torch.arange(n, device=text.position_ids.device).expand((1, -1)),
+                         persistent=False)
+    lilt.config.max_position_embeddings = n
+    return lilt
+
+
 def use_sdpa_attention(model: nn.Module) -> nn.Module:
     """Run LayoutLMv3's self-attention through torch.nn.functional.scaled_dot_product_attention.
 

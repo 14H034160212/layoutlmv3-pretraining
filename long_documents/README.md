@@ -2,7 +2,7 @@
 
 The released LayoutLMv3 checkpoints have 512 text positions, so a page with more text is cut off and the rest is never labelled ([#750](https://github.com/microsoft/unilm/issues/750), [#942](https://github.com/microsoft/unilm/issues/942)). This folder fine-tunes LayoutLMv3 on whole pages of up to 2,048 or 4,096 tokens. It needs no extra pre-training and makes two small changes to Hugging Face `transformers`' `LayoutLMv3ForTokenClassification`:
 
-1. **Longer positions** (`extend_position_embeddings`). The 512 learned position embeddings are repeated: position 512 + i reuses the vector of position i, as Longformer did to extend RoBERTa. The relative position biases are bucketed by distance and need no change.
+1. **Longer positions** (`extend_position_embeddings`). The 512 learned position embeddings are repeated: position 512 + i reuses the vector of position i, as Longformer did to extend RoBERTa, and as [Zhang et al. (2024)](https://arxiv.org/abs/2402.02379) already did for LayoutLMv3 up to 1,024 tokens. The relative position biases are bucketed by distance and need no change.
 2. **Low-memory exact attention** (`use_lut_attention`). The 1D and 2D relative position biases depend only on the bucketed distance between two tokens. The bias is therefore gathered once per forward pass from small per-distance tables, in the compute dtype, and shared by all layers. It is passed to PyTorch's `scaled_dot_product_attention` as the additive mask. Outputs match `transformers`' attention (tested), and the memory-efficient SDPA kernel also runs on V100 GPUs.
 
 ## Results

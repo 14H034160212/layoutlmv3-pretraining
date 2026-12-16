@@ -24,7 +24,7 @@ from datasets import Image as ImageFeature
 from seqeval.metrics import f1_score
 from torch.utils.data import DataLoader
 from layoutlmv3_pretraining.tracking import RunTracker, write_json_atomic
-from transformers import (LayoutLMv3ForTokenClassification, LayoutLMv3ImageProcessor, LayoutLMv3Processor,
+from transformers import (LayoutLMv3ForTokenClassification, LiltForTokenClassification, LayoutLMv3ImageProcessor, LayoutLMv3Processor,
                           get_linear_schedule_with_warmup)
 
 DEFAULTS = {"funsd": dict(steps=1000, lr=1e-5, batch_size=2), "cord": dict(steps=1000, lr=5e-5, batch_size=4),
@@ -122,6 +122,14 @@ def cord_to_token_classification(ground_truth, label2id):
 VRDU_DIR = os.environ.get("VRDU_PAGES", "/data/qbao775/datasets/vrdu/adbuy_pages_hf")
 
 
+class LiltTokenClassifier(LiltForTokenClassification):
+    """LiLT reads words and boxes only. It shares LayoutLMv3's tokenizer, so the data pipeline is the same and the page
+    image is ignored."""
+
+    def forward(self, pixel_values=None, **inputs):
+        return super().forward(**inputs)
+
+
 def load_task(task):
     if task == "funsd":
         return load_dataset("nielsr/funsd-layoutlmv3")
@@ -205,7 +213,7 @@ def add_window_index(processor, examples, indices, paper, stride):
     return enc
 
 
-def evaluate_windows(model, windows, gold, labels, device):
+def evaluate_windows(model, windows, gold, labels, device, per_doc=None):
     """Entity F1 over every word of every document, from overlapping windows. Each word takes the prediction of the
     window in which its first sub-token is farthest from the window's edges (the SQuAD doc_stride rule)."""
     was_training = model.training
@@ -234,13 +242,16 @@ def evaluate_windows(model, windows, gold, labels, device):
         y_pred.append([labels[best[(doc, w)][1]] for w in range(len(tags))])
     if was_training:
         model.train()
+    if per_doc is not None:   # (gold tags, predicted tags) of every test document, in order
+        per_doc.extend(zip(y_true, y_pred))
     return f1_score(y_true, y_pred), float(np.mean(losses))
 
 
 def run(ds, model_path, seed, steps, lr, batch_size, device, eval_at=(), paper=False, micro_batch=16, stride=None,
         family="layoutlmv3", extrapolation=False, max_length=512, extend_positions=False, sdpa=False,
         gradient_checkpointing=False, dynamic_padding=False, position_mode="copy", eval_flex=False,
-        ernie_images="paddle", eval_both_images=False, ernie_padding_side="left", dump_docs=None):
+        ernie_images="paddle", eval_both_images=False, ernie_padding_side="left", dump_docs=None,
+        dump_dir=None):
     torch.manual_seed(seed); np.random.seed(seed)
     labels = ds["train"].features["ner_tags"].feature.names
     if family == "ernie-layout":
@@ -267,20 +278,27 @@ def run(ds, model_path, seed, steps, lr, batch_size, device, eval_at=(), paper=F
         if dynamic_padding:
             tok = processor.tokenizer
             collate = make_dynamic_collate(tok.pad_token_id, tok.padding_side, max_length, family == "ernie-layout")
-        score = lambda m: evaluate(m, test, labels, device, tails, collate)  # noqa: E731
+        score = lambda m, per_doc=None: evaluate(m, test, labels, device, tails, collate, per_doc=per_doc)  # noqa: E731
     else:  # --long_docs window: long documents become overlapping windows in training and evaluation
         train = ds["train"].map(lambda e, i: add_window_index(processor, e, i, paper, stride), batched=True,
                                 with_indices=True, remove_columns=cols).remove_columns(["doc", "word_ids"])
         test = ds["test"].map(lambda e, i: add_window_index(processor, e, i, paper, stride), batched=True,
                               with_indices=True, remove_columns=cols)
         gold = ds["test"]["ner_tags"]
-        score = lambda m: evaluate_windows(m, test, gold, labels, device)  # noqa: E731
+        score = lambda m, per_doc=None: evaluate_windows(m, test, gold, labels, device, per_doc)  # noqa: E731
     if collate is None:
         train.set_format("torch"); test.set_format("torch")
     else:  # ragged sequences: only the images become tensors here, the rest is padded per batch by `collate`
         for split in (train, test):
             split.set_format("torch", columns=["pixel_values"], output_all_columns=True)
-    if family != "ernie-layout":
+    if family == "lilt":
+        model = LiltTokenClassifier.from_pretrained(
+            model_path, num_labels=len(labels), id2label=dict(enumerate(labels)),
+            label2id={l: i for i, l in enumerate(labels)})
+        if extend_positions:
+            from layoutlmv3_pretraining.long_docs import extend_lilt_position_embeddings
+            extend_lilt_position_embeddings(model.lilt, max_length, mode=position_mode)
+    elif family == "layoutlmv3":
         model = LayoutLMv3ForTokenClassification.from_pretrained(
             model_path, num_labels=len(labels), id2label=dict(enumerate(labels)),
             label2id={l: i for i, l in enumerate(labels)})
@@ -289,7 +307,7 @@ def run(ds, model_path, seed, steps, lr, batch_size, device, eval_at=(), paper=F
             extend_position_embeddings(model.layoutlmv3, max_length, mode=position_mode)
     from layoutlmv3_pretraining import long_docs
     attention = "sdpa" if sdpa is True else (sdpa or "eager")   # sdpa: False / True / an --attention name
-    if attention != "eager" and family != "ernie-layout":
+    if attention != "eager" and family == "layoutlmv3":
         {"sdpa": long_docs.use_sdpa_attention, "lut": long_docs.use_lut_sdpa_attention,
          "chunked": long_docs.use_chunked_sdpa_attention, "flex": long_docs.use_flex_attention}[attention](model)
     checkpoint_encoder_layers = long_docs.checkpoint_encoder_layers
@@ -325,7 +343,11 @@ def run(ds, model_path, seed, steps, lr, batch_size, device, eval_at=(), paper=F
                 window = []
             if step >= steps:
                 break
-    f1, tl = score(model)
+    final_docs = [] if dump_dir else None
+    f1, tl = score(model, final_docs)
+    if dump_dir:
+        os.makedirs(dump_dir, exist_ok=True)
+        write_json_atomic(os.path.join(dump_dir, f"seed{seed}.json"), [{"gold": t, "pred": p} for t, p in final_docs])
     if eval_at:
         curve.append({"step": steps, "train_loss": round(float(np.mean(window)), 4) if window else None,
                       "test_loss": round(tl, 4), "test_f1": round(f1, 4)})
@@ -406,7 +428,7 @@ def main():
                          "overlapping 512-token windows for training and evaluation and score every word "
                          "(needs --protocol strict or paper)")
     ap.add_argument("--window_stride", type=int, default=128, help="--long_docs window: tokens of overlap")
-    ap.add_argument("--family", choices=["layoutlmv3", "ernie-layout"], default="layoutlmv3",
+    ap.add_argument("--family", choices=["layoutlmv3", "ernie-layout", "lilt"], default="layoutlmv3",
                     help="ernie-layout: --model Norm/ERNIE-Layout-Pytorch through the unofficial PyTorch port "
                          "(src/layoutlmv3_pretraining/ernie_layout.py; needs the port on PYTHONPATH or ERNIE_LAYOUT_PYTORCH)")
     ap.add_argument("--extrapolation", action="store_true",
@@ -435,6 +457,7 @@ def main():
                     help="ERNIE-Layout training image preprocessing: paddle (0-255, as PaddleNLP) or readme (the port "
                          "README's LayoutLMv3ImageProcessor defaults, which normalise the image twice)")
     ap.add_argument("--dump_docs", help="write each test document's gold and predicted tags (last seed) to this JSON")
+    ap.add_argument("--dump_dir", help="write every seed's gold and predicted tags per test document to seed<N>.json here")
     ap.add_argument("--ernie_padding_side", choices=["left", "right"], default="left",
                     help="ERNIE-Layout tokenizer padding side: left (the port's default) or right (PaddleNLP)")
     ap.add_argument("--eval_both_images", action="store_true",
@@ -451,6 +474,8 @@ def main():
         ap.error("--long_docs window uses 512-token windows")
     if a.extrapolation and a.family != "ernie-layout":
         ap.error("--extrapolation needs --family ernie-layout")
+    if a.family == "lilt" and a.attention != "eager":
+        ap.error("--attention variants are for LayoutLMv3; use --gradient_checkpointing with --family lilt")
     if a.long_docs == "window" and a.protocol == "legacy":
         ap.error("--long_docs window needs --protocol strict or paper (one label per word)")
     base_hp = PAPER if a.protocol == "paper" else DEFAULTS
@@ -485,7 +510,7 @@ def finetune(a, hp, tracker):
                         gradient_checkpointing=a.gradient_checkpointing, dynamic_padding=a.dynamic_padding,
                         position_mode=a.position_mode, eval_flex=a.eval_flex, ernie_images=a.ernie_images,
                         eval_both_images=a.eval_both_images, ernie_padding_side=a.ernie_padding_side,
-                        dump_docs=a.dump_docs, **hp)
+                        dump_docs=a.dump_docs, dump_dir=a.dump_dir, **hp)
         f1s.append(f1)
         if curve:
             curves[s] = curve

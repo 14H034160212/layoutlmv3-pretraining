@@ -136,3 +136,44 @@ def test_interpolated_positions_keep_the_ends_and_stay_continuous():
         lo, w = int(t), t - int(t)
         expected = old[2 + lo] * (1 - w) + old[2 + min(lo + 1, 31)] * w
         assert torch.allclose(new[2 + j], expected, atol=1e-6), j
+
+
+def _tiny_lilt(max_positions=18):
+    from transformers import LiltConfig, LiltModel
+
+    torch.manual_seed(0)
+    return LiltModel(LiltConfig(vocab_size=50, hidden_size=48, num_hidden_layers=2, num_attention_heads=4,
+                                intermediate_size=32, max_position_embeddings=max_positions, pad_token_id=1,
+                                max_2d_position_embeddings=64, channel_shrink_ratio=4)).eval()
+
+
+def test_extend_lilt_positions_keeps_short_outputs_and_repeats_both_tables():
+    from layoutlmv3_pretraining.long_docs import extend_lilt_position_embeddings
+
+    model = _tiny_lilt()
+    ids = torch.randint(2, 50, (1, 16)); box = torch.randint(0, 20, (1, 16, 4)).sort(-1).values[..., [0, 1, 2, 3]]
+    with torch.no_grad():
+        before = model(input_ids=ids, bbox=box).last_hidden_state
+        extend_lilt_position_embeddings(model, 40)
+        after = model(input_ids=ids, bbox=box).last_hidden_state
+        long = model(input_ids=torch.randint(2, 50, (1, 40)), bbox=box.repeat(1, 3, 1)[:, :40]).last_hidden_state
+    assert torch.equal(before, after) and long.shape[1] == 40
+    for table in (model.embeddings.position_embeddings, model.layout_embeddings.box_position_embeddings):
+        assert table.weight.shape[0] == 42
+        assert torch.equal(table.weight[2:18], table.weight[18:34]) and torch.equal(table.weight[2:10], table.weight[34:42])
+    assert model.config.max_position_embeddings == 42
+
+
+def test_lilt_checkpointing_gives_the_same_gradients():
+    from layoutlmv3_pretraining.long_docs import checkpoint_encoder_layers
+
+    ids = torch.randint(2, 50, (1, 16)); box = torch.zeros(1, 16, 4, dtype=torch.long)
+    grads = []
+    for ckpt in (False, True):
+        model = _tiny_lilt()
+        if ckpt:
+            checkpoint_encoder_layers(model)
+        model.train(); torch.manual_seed(3)
+        model(input_ids=ids, bbox=box).last_hidden_state.pow(2).sum().backward()
+        grads.append(model.embeddings.word_embeddings.weight.grad.clone())
+    assert torch.allclose(*grads, atol=1e-6)
